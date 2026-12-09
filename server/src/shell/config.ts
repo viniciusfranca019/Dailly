@@ -1,3 +1,4 @@
+import { dirname, join } from 'node:path'
 import { UTC, isSupportedTimeZone, type TimeZone } from '@dailly/periods'
 
 /**
@@ -12,6 +13,12 @@ import { UTC, isSupportedTimeZone, type TimeZone } from '@dailly/periods'
 export interface ServerConfig {
   /** SQLite file, or `:memory:` for a database that dies with the process. */
   readonly databaseFile: string
+  /**
+   * Where pasted images are written: `images/` next to the database, so the
+   * diary's directory (`~/.config/dailly`, `/data` in the image) holds both.
+   * Absent for `:memory:`, which has no directory to sit next to.
+   */
+  readonly imagesDir?: string
   readonly zone: TimeZone
   /**
    * Required on every request when set.
@@ -59,6 +66,7 @@ export function resolveConfig(input: ConfigInput): ServerConfig {
 
   return {
     databaseFile: input.databaseFile,
+    ...(input.databaseFile === ':memory:' ? {} : { imagesDir: join(dirname(input.databaseFile), 'images') }),
     zone,
     ...(input.token ? { token: input.token } : {}),
     // Bind to loopback only. Not a default worth inheriting from anywhere:

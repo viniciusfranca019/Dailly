@@ -1,4 +1,5 @@
 import { entriesModule } from './modules/entries/index.js'
+import { imagesModule } from './modules/images/index.js'
 import { requestsModule } from './modules/requests/index.js'
 import { tasksModule } from './modules/tasks/index.js'
 import { type AnyServerModule, defineModule } from './shell/module.js'
@@ -20,4 +21,5 @@ export const MODULES: readonly AnyServerModule[] = [
   defineModule(requestsModule),
   defineModule(vaultModule),
   defineModule(tasksModule),
+  defineModule(imagesModule),
 ]

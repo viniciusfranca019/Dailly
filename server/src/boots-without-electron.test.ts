@@ -1,4 +1,7 @@
 import { uuidIds } from '@dailly/domain'
+import { mkdtempSync, readdirSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createServer, type RunningServer } from './index.js'
 import { InvalidTimeZoneError } from './shell/config.js'
@@ -25,6 +28,17 @@ describe('the server boots without Electron', () => {
   afterEach(async () => {
     await server?.close()
     server = undefined
+  })
+
+  it('C2: writes pasted images into images/ next to the database file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'dailly-boot-'))
+    server = await createServer({ databaseFile: join(dir, 'dailly.sqlite') })
+    const png = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+
+    const response = await fetch(`${server.url}/images`, { method: 'POST', body: png, headers: { 'content-type': 'image/png' } })
+
+    expect(response.status).toBe(201)
+    expect(readdirSync(join(dir, 'images'))).toHaveLength(1)
   })
 
   it('listens on an ephemeral loopback port and answers', async () => {
