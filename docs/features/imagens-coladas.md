@@ -11,7 +11,7 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-12-09T01:00:00-03:00 }
 # O que faz
 
 - Ctrl+V de um print no whiteboard (Daily Log, corpo da tarefa, comentários) manda a
-  imagem para a API e põe `![](url)` num bloco logo abaixo do cursor, desenhado como
+  imagem para a API e põe a linha de imagem num bloco logo abaixo do cursor, desenhado como
   imagem no editor e na timeline. Se o upload falha, a linha de erro da tela diz por
   quê e nenhum bloco entra.
 - `POST /images` recebe os bytes crus de um PNG, JPEG, GIF ou WebP e devolve

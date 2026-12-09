@@ -64,6 +64,6 @@ conjunto chegaram em 2026-09-16, em commits diretos. Sempre ligado.
 
 - Sem atalho nem botão de formatação inline: o markdown inline é escrito à mão. Sem
   riscado, sublinhado nem HTML; imagem só colada, e só a guardada pela própria API
-  (`![](https://…)` de outro site fica texto, para o diário não carregar nada de fora); o itálico é só com `*`, não com `_`, para não
+  (a imagem de outro site fica texto, para o diário não carregar nada de fora); o itálico é só com `*`, não com `_`, para não
   pegar `snake_case`.
 - O `vue-tsc` não roda com o TypeScript 7, então o `Composer.vue` não é typechecado.
