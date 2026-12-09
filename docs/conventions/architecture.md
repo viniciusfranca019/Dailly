@@ -115,7 +115,8 @@ do outro.
   renomeado deixaria as duas suítes verdes e o app quebrado.
 - **Um banco por instalação, schema por `PRAGMA user_version`** numa sequência
   global: cada módulo declara sua fatia, o shell junta e recusa colisão, e um
-  banco mais novo que o schema conhecido é recusado. Backup é copiar o arquivo.
+  banco mais novo que o schema conhecido é recusado. Backup é copiar o arquivo,
+  e depois a pasta `images/` ao lado dele ([Imagens coladas](/features/imagens-coladas.md)).
 
 # As decisões
 

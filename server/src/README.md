@@ -13,6 +13,7 @@ diário de verdade (`make start`, ADR 0012).
 | `modules/requests` | o cliente de API: a coleção e `POST /requests/:id/execute` |
 | `modules/vault` | o cofre de segredos (ADR 0013) |
 | `modules/tasks` | as tarefas: `/tasks`, a faceta sobre a Entry |
+| `modules/images` | as imagens coladas: `POST` e `GET /images`, arquivos em `images/` ao lado do banco |
 | `index.ts` | `createServer()`, o composition root — o que `dev.ts` e os testes chamam |
 
 ## Setup e comandos

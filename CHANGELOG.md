@@ -1,4 +1,3 @@
-version: 0.1.32
+version: 0.1.33
 
-- Cada programa do Tasks ganha comentários próprios: na visão Programas, "Comentários" abre a lista, do mais antigo ao mais novo, e o editor, os mesmos do painel da tarefa. O comentário do programa não aparece nas tarefas dele nem no Daily Log. Na API, `GET`/`POST /programs/:id/comments` e `DELETE /programs/:id/comments/:id`, com a migration 12 (aditiva, roda sozinha ao abrir o banco).
-- O MCP ganha `list_programs` e `list_program_comments`, `add_program_comment` e `delete_program_comment`, para a próxima sessão de um programa ler o que foi comentado nele.
+- A API guarda imagens: `POST /images` recebe um PNG, JPEG, GIF ou WebP e o grava como `images/<sha256>.<ext>` ao lado do banco (`~/.config/dailly/images/`, `/data/images` na imagem Docker); `GET /images/<nome>` o serve. Sem migration. É a metade de servidor do colar imagem no whiteboard.
