@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-09
+* **Creation**: [Imagens coladas](/features/imagens-coladas.md): a API guarda a imagem como arquivo ao lado do banco (feat/colar-imagem). [Arquitetura](/conventions/architecture.md): o backup é o arquivo do banco e a pasta `images/`.
+
 ## 2026-11-26
 * **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md) ganha comentários no programa (migration 12), na visão Programas e pela API; [MCP do dailly](/features/mcp.md) ganha `list_programs` e as tools de comentário do programa (programa-comentarios). [Módulos](/conventions/modules.md) registra o 11 e o 12 do tasks; [Arquitetura](/conventions/architecture.md) lista o `programs.ts` do `mcp/`, e o [PRD do Tasks](/prd/tasks.md) anota o comentário do programa.
 
