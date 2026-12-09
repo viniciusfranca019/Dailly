@@ -75,4 +75,40 @@ describe('the image block', () => {
     expect(doc.toMarkdown()).toBe(source)
     expect(caret).toEqual({ id: child.id, offset: 0 })
   })
+
+  it('Backspace below a collapsed image removes only the image: its hidden children stay', () => {
+    const doc = new WhiteboardDocument([LINE, '  filho importante', 'depois'].join('\n'))
+    doc.setCollapsed(doc.blocks[0]!.id, true)
+    const after = doc.blocks[1]!
+
+    doc.mergeWithPrevious(after.id)
+
+    expect(doc.toMarkdown()).toBe('filho importante\ndepois')
+  })
+
+  it('C5: a body that ends in an image reopens with an empty paragraph after it to type in, and the markdown is unchanged', () => {
+    for (const source of [LINE, `antes\n${LINE}`]) {
+      const doc = new WhiteboardDocument(source)
+
+      expect(doc.blocks.at(-1)).toMatchObject({ type: 'paragraph', text: '' })
+      expect(doc.toMarkdown()).toBe(source)
+    }
+  })
+
+  it('C1: an image pasted into the last block gets an empty paragraph below it', () => {
+    const doc = new WhiteboardDocument('')
+
+    doc.insertAfter(doc.blocks[0]!.id, LINE)
+
+    expect(doc.blocks.map((block) => block.type)).toEqual(['paragraph', 'image', 'paragraph'])
+    expect(doc.toMarkdown()).toBe(`\n${LINE}`)
+  })
+
+  it('text typed into the paragraph after the image is kept', () => {
+    const doc = new WhiteboardDocument(LINE)
+
+    doc.setText(doc.blocks[1]!.id, 'nota')
+
+    expect(doc.toMarkdown()).toBe(`${LINE}\nnota`)
+  })
 })

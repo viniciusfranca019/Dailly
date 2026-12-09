@@ -76,7 +76,7 @@ export class WhiteboardDocument {
     this.registry = options.registry ?? createDefaultRegistry()
     this.#options = { ...options, registry: this.registry }
     const parsed = parse(source, this.#parseOptions())
-    this.#blocks = parsed.length > 0 ? withLiveCollapse(parsed) : [this.#emptyParagraph()]
+    this.#blocks = this.#settled(parsed)
   }
 
   get blocks(): readonly Block[] {
@@ -85,7 +85,10 @@ export class WhiteboardDocument {
 
   /** Current state as markdown — what you would persist or send to the API. */
   toMarkdown(): string {
-    return serialize(this.#blocks, this.#options)
+    const last = this.#blocks.at(-1)
+    const tail = last?.type === 'paragraph' && last.text === '' && last.children.length === 0
+    const blocks = tail && endsInImage(this.#blocks.slice(0, -1)) ? this.#blocks.slice(0, -1) : this.#blocks
+    return serialize(blocks, this.#options)
   }
 
   /** Replace the whole document from markdown. */
@@ -203,7 +206,7 @@ export class WhiteboardDocument {
     // removes it; as this block's parent, removing it would take this block
     // along, so nothing changes. Either way the caret stays where it was.
     if (target.type === 'image') {
-      if (target !== location.parent) this.remove(target.id)
+      if (target !== location.parent) this.#unwrap(target.id)
       return { id, offset: 0 }
     }
 
@@ -457,6 +460,28 @@ export class WhiteboardDocument {
     return continuation.type === 'todo' ? { ...continuation, checked: false } : continuation
   }
 
+  /**
+   * The two shapes a document always keeps. Never empty: there is always one
+   * block to put the caret in. Never ending in an image: an image has no text,
+   * so a board that ends in one would have nowhere below it to type and no
+   * block whose Backspace removes it; `toMarkdown` leaves that paragraph out
+   * while it stays empty.
+   */
+  #settled(blocks: readonly Block[]): readonly Block[] {
+    const live = blocks.length > 0 ? withLiveCollapse(blocks) : [this.#emptyParagraph()]
+    return endsInImage(live) ? [...live, this.#emptyParagraph()] : live
+  }
+
+  /** Remove one block and put its children in its place, so nothing hidden under it goes along. */
+  #unwrap(id: string): void {
+    const next = updateSiblingsOf(this.#blocks, id, (siblings, index) => {
+      const rebuilt = siblings.slice()
+      rebuilt.splice(index, 1, ...siblings[index]!.children)
+      return rebuilt
+    })
+    if (next) this.#commit(next)
+  }
+
   #emptyParagraph(): Block {
     return { type: 'paragraph', id: this.#mintId(), text: '', children: [], collapsed: false }
   }
@@ -477,9 +502,12 @@ export class WhiteboardDocument {
   }
 
   #commit(blocks: readonly Block[]): void {
-    // A document is never truly empty: there is always one block to put the
-    // caret in, otherwise an empty board could never be typed into.
-    this.#blocks = blocks.length > 0 ? withLiveCollapse(blocks) : [this.#emptyParagraph()]
+    this.#blocks = this.#settled(blocks)
     for (const listener of this.#listeners) listener(this.#blocks)
   }
+}
+
+/** Whether the last block a person sees in this tree is an image. */
+function endsInImage(blocks: readonly Block[]): boolean {
+  return visibleBlocksInOrder(blocks).at(-1)?.type === 'image'
 }
