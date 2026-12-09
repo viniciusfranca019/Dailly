@@ -36,7 +36,10 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-12-09T01:00:00-03:00 }
 Os arquivos são imutáveis e gravados antes de a entrada apontar para eles. Então o
 backup tira o snapshot do SQLite **primeiro** e copia `images/` **depois**, só
 acrescentando (nunca apaga): todo snapshot acha todas as imagens que referencia, e
-cada dia sobe só o que é novo. Quem faz isso é o job `.jobs/dailly` da Workstation.
+cada dia sobe só o que é novo. Quem faz isso é o job `.jobs/dailly` da Workstation, a
+partir da versão 0.4.14 dela (PR viniciusfranca019/Workstation#110). **Ordem de merge:**
+esse PR antes deste; até ele entrar, o backup leva só o `.sqlite` e as imagens ficam sem
+cópia.
 
 # Onde mora
 
