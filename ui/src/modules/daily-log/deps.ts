@@ -1,5 +1,5 @@
 import type { Entry, EntryCorrection, EntryFilter, NewEntry } from '@dailly/domain'
-import type { LabelsPort, PropertiesPort } from '@shared'
+import type { ImagesPort, LabelsPort, PropertiesPort } from '@shared'
 
 /** O que é só do Daily Log: os use-cases de Entry. */
 export interface DailyLogDeps {
@@ -11,4 +11,6 @@ export interface DailyLogDeps {
   labels: LabelsPort
   /** The property definitions (card #35). */
   properties: PropertiesPort
+  /** Where a screenshot pasted into the composer is stored. */
+  images: ImagesPort
 }

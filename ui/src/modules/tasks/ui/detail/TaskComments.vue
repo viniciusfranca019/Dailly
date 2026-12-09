@@ -2,6 +2,7 @@
 import { WhiteboardDocument } from '@dailly/whiteboard-core'
 import { mountWhiteboard, type WhiteboardHandle } from '@capabilities/whiteboard/dom'
 import type { TimeZone } from '@dailly/periods'
+import { pasteImageWith, type ImagesPort } from '@shared'
 import { CommentRequiredError, normalizeCommentBody, type TaskComment } from '@dailly/tasks-core'
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import { commentStamp } from '../../model/comment-stamp.js'
@@ -23,7 +24,7 @@ export interface CommentsAccess {
   remove(id: string): Promise<boolean>
 }
 
-const props = defineProps<{ access: CommentsAccess; zone: TimeZone }>()
+const props = defineProps<{ access: CommentsAccess; zone: TimeZone; images: ImagesPort }>()
 const emit = defineEmits<{ gone: [] }>()
 
 const comments = ref<readonly TaskComment[]>([])
@@ -40,7 +41,9 @@ function mountEditor(): void {
   editor?.destroy()
   if (!editorHost.value) return
   doc.value = new WhiteboardDocument('')
-  editor = mountWhiteboard(editorHost.value, doc.value)
+  editor = mountWhiteboard(editorHost.value, doc.value, {
+    pasteImage: pasteImageWith(props.images, (text) => (error.value = text)),
+  })
 }
 
 const message = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback)

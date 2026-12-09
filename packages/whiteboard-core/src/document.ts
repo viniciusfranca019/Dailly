@@ -76,7 +76,7 @@ export class WhiteboardDocument {
     this.registry = options.registry ?? createDefaultRegistry()
     this.#options = { ...options, registry: this.registry }
     const parsed = parse(source, this.#parseOptions())
-    this.#blocks = parsed.length > 0 ? withLiveCollapse(parsed) : [this.#emptyParagraph()]
+    this.#blocks = this.#settled(parsed)
   }
 
   get blocks(): readonly Block[] {
@@ -85,7 +85,10 @@ export class WhiteboardDocument {
 
   /** Current state as markdown — what you would persist or send to the API. */
   toMarkdown(): string {
-    return serialize(this.#blocks, this.#options)
+    const last = this.#blocks.at(-1)
+    const tail = last?.type === 'paragraph' && last.text === '' && last.children.length === 0
+    const blocks = tail && endsInImage(this.#blocks.slice(0, -1)) ? this.#blocks.slice(0, -1) : this.#blocks
+    return serialize(blocks, this.#options)
   }
 
   /** Replace the whole document from markdown. */
@@ -199,6 +202,14 @@ export class WhiteboardDocument {
     const target = previous ? lastVisibleDescendant(previous) : location.parent
     if (!target) return undefined
 
+    // An image has no text to join into. Visually above this block, Backspace
+    // removes it; as this block's parent, removing it would take this block
+    // along, so nothing changes. Either way the caret stays where it was.
+    if (target.type === 'image') {
+      if (target !== location.parent) this.#unwrap(target.id)
+      return { id, offset: 0 }
+    }
+
     const offset = target.text.length
 
     const detached = updateSiblingsOf(this.#blocks, id, (siblings, index) =>
@@ -215,6 +226,45 @@ export class WhiteboardDocument {
     )
 
     return { id: target.id, offset }
+  }
+
+  /**
+   * Parse one markdown line and put it right below a block: its next sibling,
+   * its first child when it shows children, or in its place when it is an
+   * empty line. Answers the new block's id. How a pasted image enters the board.
+   */
+  insertAfter(id: string, line: string): string | undefined {
+    const resolved = this.registry.resolve(line)
+    if (!resolved) return undefined
+    let block = resolved.definition.parse({
+      line,
+      match: resolved.match,
+      children: [],
+      nextId: () => this.#mintId(),
+    }) as Block
+
+    const next = updateSiblingsOf(this.#blocks, id, (siblings, index) => {
+      const current = siblings[index]!
+      const rebuilt = siblings.slice()
+      // An empty line is where the person meant to put it: take its place, and
+      // its id, so a second paste still uploading toward this line lands below.
+      if (current.type === 'paragraph' && current.text === '' && current.children.length === 0) {
+        block = { ...block, id: current.id } as Block
+        rebuilt[index] = block
+        return rebuilt
+      }
+      // With visible children, the line right under the block is its first
+      // child: the same place splitBlock puts a new line.
+      if (current.children.length > 0 && !current.collapsed) {
+        rebuilt[index] = { ...current, children: [block, ...current.children] } as Block
+        return rebuilt
+      }
+      rebuilt.splice(index + 1, 0, block)
+      return rebuilt
+    })
+    if (!next) return undefined
+    this.#commit(next)
+    return block.id
   }
 
   /** Drop a block's construct, keeping its text and children. */
@@ -425,6 +475,28 @@ export class WhiteboardDocument {
     return continuation.type === 'todo' ? { ...continuation, checked: false } : continuation
   }
 
+  /**
+   * The two shapes a document always keeps. Never empty: there is always one
+   * block to put the caret in. Never ending in an image: an image has no text,
+   * so a board that ends in one would have nowhere below it to type and no
+   * block whose Backspace removes it; `toMarkdown` leaves that paragraph out
+   * while it stays empty.
+   */
+  #settled(blocks: readonly Block[]): readonly Block[] {
+    const live = blocks.length > 0 ? withLiveCollapse(blocks) : [this.#emptyParagraph()]
+    return endsInImage(live) ? [...live, this.#emptyParagraph()] : live
+  }
+
+  /** Remove one block and put its children in its place, so nothing hidden under it goes along. */
+  #unwrap(id: string): void {
+    const next = updateSiblingsOf(this.#blocks, id, (siblings, index) => {
+      const rebuilt = siblings.slice()
+      rebuilt.splice(index, 1, ...siblings[index]!.children)
+      return rebuilt
+    })
+    if (next) this.#commit(next)
+  }
+
   #emptyParagraph(): Block {
     return { type: 'paragraph', id: this.#mintId(), text: '', children: [], collapsed: false }
   }
@@ -445,9 +517,12 @@ export class WhiteboardDocument {
   }
 
   #commit(blocks: readonly Block[]): void {
-    // A document is never truly empty: there is always one block to put the
-    // caret in, otherwise an empty board could never be typed into.
-    this.#blocks = blocks.length > 0 ? withLiveCollapse(blocks) : [this.#emptyParagraph()]
+    this.#blocks = this.#settled(blocks)
     for (const listener of this.#listeners) listener(this.#blocks)
   }
+}
+
+/** Whether the last block a person sees in this tree is an image. */
+function endsInImage(blocks: readonly Block[]): boolean {
+  return visibleBlocksInOrder(blocks).at(-1)?.type === 'image'
 }

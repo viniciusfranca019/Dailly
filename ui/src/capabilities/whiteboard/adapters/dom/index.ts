@@ -9,6 +9,7 @@ export {
   bulletedListRenderer,
   numberedListRenderer,
   paragraphRenderer,
+  imageRenderer,
 } from './renderers/index.js'
 export { ACTION_ATTR, BLOCK_ID_ATTR, TEXT_ATTR, actionAttrs } from './actions.js'
 export { getCaretOffset, hasSelection, insertTextAtCaret, setCaret, textNodeOf } from './caret.js'

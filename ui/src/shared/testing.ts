@@ -18,6 +18,7 @@ import { parseKey, type TaskStore } from '@dailly/tasks-core'
 import {
   ExecutionFailedError,
   VaultRefusedError,
+  type ImagesPort,
   type ProgramsPort,
   type RequestsPort,
   type SharedDeps,
@@ -72,7 +73,13 @@ export function testEntryDeps(options: { seed?: readonly Entry[]; now?: string }
     deleteEntry: deleteEntry({ entries }),
     labels: testLabelsPort(),
     properties: testPropertiesPort(),
+    images: testImagesPort(),
   }
+}
+
+/** An images port that refuses: a screen test that pastes an image says what the upload answers. */
+export function testImagesPort(): ImagesPort {
+  return { upload: async () => Promise.reject(new Error('image upload not configured in this test')) }
 }
 
 /**

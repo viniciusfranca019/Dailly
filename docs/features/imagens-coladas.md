@@ -10,6 +10,10 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-12-09T01:00:00-03:00 }
 
 # O que faz
 
+- Ctrl+V de um print no whiteboard (Daily Log, corpo da tarefa, comentários) manda a
+  imagem para a API e põe a linha de imagem num bloco logo abaixo do cursor, desenhado como
+  imagem no editor e na timeline. Se o upload falha, a linha de erro da tela diz por
+  quê e nenhum bloco entra.
 - `POST /images` recebe os bytes crus de um PNG, JPEG, GIF ou WebP e devolve
   `{ "url": "/api/images/<sha256>.<ext>" }`. O tipo vem dos bytes, não do header.
 - `GET /images/<sha256>.<ext>` serve a imagem com o content-type dela, `nosniff` e
@@ -44,3 +48,6 @@ cópia.
 # Onde mora
 
 - `server/src/modules/images/`: o store em arquivo e as rotas.
+- `packages/whiteboard-core/src/blocks/image.ts`: o bloco; só `/api/images/<sha256>.<ext>` vira imagem.
+- `ui/src/capabilities/whiteboard/adapters/dom/`: o renderer e o colar (`pasteImage`).
+- `ui/src/shared/images.ts` e `ui/src/adapters/http-images-client.ts`: a port e o cliente HTTP.

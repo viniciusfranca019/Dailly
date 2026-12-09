@@ -5,6 +5,8 @@ export type { VueModule } from './vue-module.js'
 export { blockedByFocus, matchesShortcut } from './command.js'
 export type { CommandProps, ModuleCommand, Shortcut } from './command.js'
 export type { SharedDeps } from './deps.js'
+export type { ImagesPort } from './images.js'
+export { pasteImageWith } from './images.js'
 export type {
   ExecutedResponse,
   ExecutionFailure,

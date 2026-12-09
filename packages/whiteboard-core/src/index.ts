@@ -22,6 +22,7 @@ export type {
   BulletedListBlock,
   HeadingBlock,
   HeadingLevel,
+  ImageBlock,
   NumberedListBlock,
   ParagraphBlock,
   TodoBlock,
@@ -40,6 +41,7 @@ export {
   bulletedListDefinition,
   numberedListDefinition,
   paragraphDefinition,
+  imageDefinition,
   ordinalOf,
 } from './blocks/index.js'
 

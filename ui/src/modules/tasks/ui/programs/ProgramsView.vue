@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { TimeZone } from '@dailly/periods'
 import { FOCUS_LEVELS, InvalidWindowError, NameRequiredError, isFocusLevel, parseNewProgram } from '@dailly/tasks-core'
-import type { FocusLevel, ProgramWithTasks, ProgramsPort } from '@shared'
+import type { FocusLevel, ImagesPort, ProgramWithTasks, ProgramsPort } from '@shared'
 import { onMounted, ref } from 'vue'
 import TaskComments, { type CommentsAccess } from '../detail/TaskComments.vue'
 import { shownWindow } from './window.js'
@@ -15,7 +15,7 @@ import { shownWindow } from './window.js'
  * Each program's own comments (programa-comentarios) open under its card, in
  * the same list and editor as a task's: only the access changes.
  */
-const props = defineProps<{ programs: ProgramsPort; zone: TimeZone }>()
+const props = defineProps<{ programs: ProgramsPort; zone: TimeZone; images: ImagesPort }>()
 const emit = defineEmits<{ open: [task: { key: string; boardId: string }] }>()
 
 const list = ref<readonly ProgramWithTasks[]>([])
@@ -218,6 +218,7 @@ const FIELDS = [
         v-if="commentsOpen[program.id]"
         :access="commentsOf(program.id)"
         :zone="zone"
+        :images="images"
         @gone="commentsGone(program)"
       />
     </article>

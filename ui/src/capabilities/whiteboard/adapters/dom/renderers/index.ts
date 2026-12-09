@@ -1,6 +1,7 @@
 import type {
   BulletedListBlock,
   HeadingBlock,
+  ImageBlock,
   NumberedListBlock,
   ParagraphBlock,
   TodoBlock,
@@ -81,6 +82,19 @@ export const paragraphRenderer: BlockRenderer<ParagraphBlock> = {
     el(ctx.doc, 'p', { className: 'wb-paragraph', children: [textSpan(block, ctx)] }),
 }
 
+/**
+ * A pasted image. No `data-wb-text`: there is no text to edit, so the caret
+ * never lands in it; Backspace in the block below removes it.
+ */
+export const imageRenderer: BlockRenderer<ImageBlock> = {
+  type: 'image',
+  render: (block, ctx) =>
+    el(ctx.doc, 'figure', {
+      className: 'wb-image',
+      children: [el(ctx.doc, 'img', { attrs: { src: block.src, alt: block.text, loading: 'lazy' } })],
+    }),
+}
+
 /** Renderers matching the block set from `createDefaultRegistry()`. */
 export function createDefaultRendererRegistry(): RendererRegistry {
   return new RendererRegistry()
@@ -89,4 +103,5 @@ export function createDefaultRendererRegistry(): RendererRegistry {
     .register(bulletedListRenderer)
     .register(numberedListRenderer)
     .register(paragraphRenderer)
+    .register(imageRenderer)
 }

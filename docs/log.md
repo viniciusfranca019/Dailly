@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-09
+* **Update**: [Editor de blocos](/features/whiteboard.md) e [Imagens coladas](/features/imagens-coladas.md): Ctrl+V de um print no whiteboard do Daily Log e do Tasks (feat/colar-imagem-tela).
 * **Creation**: [Imagens coladas](/features/imagens-coladas.md): a API guarda a imagem como arquivo ao lado do banco (feat/colar-imagem). [Arquitetura](/conventions/architecture.md): o backup é o arquivo do banco e a pasta `images/`.
 
 ## 2026-11-26
