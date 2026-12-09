@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { LabelPicker } from '@capabilities/labels'
 import type { TimeZone } from '@dailly/periods'
-import type { Label } from '@shared'
+import { pasteImageWith, type ImagesPort, type Label } from '@shared'
 import { WhiteboardDocument } from '@dailly/whiteboard-core'
 import { mountWhiteboard, type WhiteboardHandle } from '@capabilities/whiteboard/dom'
 import {
@@ -47,6 +47,8 @@ const props = defineProps<{
   chooseLabel: (name: string) => Promise<string | null>
   /** The task's program (LAB-9): "Dailly v1", or "foco P0 · Dailly v1"; nothing when it has none. */
   program?: string | null
+  /** Where a screenshot pasted into the body or a comment is stored. */
+  images: ImagesPort
 }>()
 const emit = defineEmits<{
   close: []
@@ -82,7 +84,9 @@ onMounted(() => {
   titleField.value?.focus()
   if (!boardHost.value) return
   doc.value = new WhiteboardDocument(props.task.body)
-  board.value = mountWhiteboard(boardHost.value, doc.value)
+  board.value = mountWhiteboard(boardHost.value, doc.value, {
+    pasteImage: pasteImageWith(props.images, (text) => (error.value = text)),
+  })
 })
 onBeforeUnmount(() => {
   window.removeEventListener('keydown', onKeydown)
@@ -333,7 +337,7 @@ function onKeydown(event: KeyboardEvent): void {
           </div>
         </div>
 
-        <TaskComments :access="comments" :zone="zone" @gone="gone = true" />
+        <TaskComments :access="comments" :zone="zone" :images="images" @gone="gone = true" />
       </template>
     </div>
   </aside>

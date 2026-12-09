@@ -13,7 +13,7 @@ import {
   type Label,
   type LabelColor,
 } from '@dailly/domain'
-import type { SharedDeps } from '@shared'
+import { pasteImageWith, type SharedDeps } from '@shared'
 import type { DailyLogDeps } from '../deps.js'
 import { computed, onMounted, ref, useTemplateRef } from 'vue'
 import Composer from './Composer.vue'
@@ -42,6 +42,8 @@ const entries = ref<Entry[]>([])
 const loading = ref(true)
 const saving = ref(false)
 const error = ref<string | null>(null)
+/** The composer's pasted image: uploaded, or the reason it was not, in the error line. */
+const pasteImage = pasteImageWith(props.deps.images, (message) => (error.value = message))
 const now = ref(props.deps.now())
 
 /** Today, in the configured zone — the default day and the ceiling for the picker. */
@@ -405,6 +407,7 @@ onMounted(async () => {
           :saving="saving"
           :max-day="today"
           :editing="editing !== null"
+          :paste-image="pasteImage"
           @submit="save"
           @cancel="cancel"
           @remove="remove"

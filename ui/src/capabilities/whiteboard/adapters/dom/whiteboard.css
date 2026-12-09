@@ -82,6 +82,9 @@
 .wb-marker { flex: 0 0 auto; min-width: 16px; color: var(--wb-fg, #37352f); }
 
 .wb-paragraph { margin: 2px 0; line-height: 24px; }
+/* A pasted image: as wide as the board allows, never wider than itself. */
+.wb-image { margin: 6px 0; }
+.wb-image img { display: block; max-width: 100%; height: auto; border-radius: 4px; }
 .wb-text {
   flex: 1 1 auto;
   display: block;

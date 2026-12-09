@@ -451,7 +451,7 @@ describe('C1/C2: cada módulo recebe o comum e só o seu', () => {
     await mountShell(host, { modules: [descriptor], deps })
 
     const seen = log.seen[0] as unknown as Record<string, unknown>
-    expect(Object.keys(seen).sort()).toEqual(['createEntry', 'deleteEntry', 'labels', 'now', 'properties', 'queryEntries', 'updateEntry', 'zone'])
+    expect(Object.keys(seen).sort()).toEqual(['createEntry', 'deleteEntry', 'images', 'labels', 'now', 'properties', 'queryEntries', 'updateEntry', 'zone'])
     expect(seen['zone']).toBe('America/Sao_Paulo')
     expect(seen['createEntry']).toBe(deps.own['daily-log'].createEntry)
   })
@@ -467,7 +467,7 @@ describe('C1/C2: cada módulo recebe o comum e só o seu', () => {
 
     const seen = requests.seen[0] as unknown as Record<string, unknown>
     // O cofre entrou com a ADR 0013 (PR B): é do Requests, e só dele.
-    expect(Object.keys(seen).sort()).toEqual(['ids', 'now', 'requests', 'vault', 'zone'])
+    expect(Object.keys(seen).sort()).toEqual(['ids', 'images', 'now', 'requests', 'vault', 'zone'])
     expect(seen['requests']).toBe(deps.own.requests.requests)
   })
 
@@ -479,6 +479,7 @@ describe('C1/C2: cada módulo recebe o comum e só o seu', () => {
     const shell = await mountShell(host, { modules: [home.descriptor, other.descriptor], deps: ownDeps() })
     await shell.go('/analyse')
 
-    expect(Object.keys(analyse.seen[0] as object).sort()).toEqual(['now', 'zone'])
+    // O comum ganhou `images` com o colar imagem: o Daily Log e o Tasks têm editor.
+    expect(Object.keys(analyse.seen[0] as object).sort()).toEqual(['images', 'now', 'zone'])
   })
 })

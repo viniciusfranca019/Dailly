@@ -1,5 +1,6 @@
 import type { ISODateTime } from '@dailly/domain'
 import type { TimeZone } from '@dailly/periods'
+import type { ImagesPort } from './images.js'
 
 /**
  * O que é de **todo** módulo — e só isso.
@@ -24,4 +25,6 @@ export interface SharedDeps {
    * lida sozinha com o relógio só pode ser testada no dia em que o teste roda.
    */
   now(): ISODateTime
+  /** Guarda a imagem colada num whiteboard (o Daily Log e o Tasks têm um). */
+  readonly images: ImagesPort
 }

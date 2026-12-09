@@ -58,6 +58,8 @@ export function testSharedDeps(options: { zone?: TimeZone; now?: string } = {}):
   return {
     now: () => options.now ?? '2026-09-16T12:00:00.000Z',
     zone: options.zone ?? UTC,
+    // Nenhuma tela de teste cola imagem sem dizer o que o upload devolve.
+    images: { upload: async () => Promise.reject(new Error('upload de imagem não configurado no teste')) },
   }
 }
 

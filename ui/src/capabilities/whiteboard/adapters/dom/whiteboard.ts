@@ -28,6 +28,12 @@ export interface MountOptions {
   readonly renderInline?: (text: string, doc: Document) => Node
   /** Set false for a read-only board. Default: editable, like Notion. */
   readonly editable?: boolean
+  /**
+   * Stores a pasted image and answers its URL, or `undefined` when it was not
+   * stored (the host already told the person why). Absent, a pasted image is
+   * ignored and the paste goes the text way, as it always did.
+   */
+  readonly pasteImage?: (file: File) => Promise<string | undefined>
 }
 
 export interface WhiteboardHandle {
@@ -282,6 +288,16 @@ export function mountWhiteboard(
     if (!text || !container.contains(text)) return
 
     event.preventDefault()
+    const image = options.pasteImage ? imageOf((event as ClipboardEvent).clipboardData) : undefined
+    if (image && options.pasteImage) {
+      const blockId = text.closest(`[${BLOCK_ID_ATTR}]`)?.getAttribute(BLOCK_ID_ATTR)
+      void options.pasteImage(image).then((url) => {
+        // The block can be gone by the time the upload answers; then there is
+        // nowhere to put the image, and insertAfter does nothing.
+        if (url && blockId) store.insertAfter(blockId, `![](${url})`)
+      })
+      return
+    }
     const clipboard = (event as ClipboardEvent).clipboardData?.getData('text/plain') ?? ''
     // No soft line breaks in the model, so a multi-line paste lands on one line.
     insertTextAtCaret(text, clipboard.replace(/\s*\r?\n\s*/g, ' '))
@@ -590,4 +606,12 @@ function detectContentEditableValue(): string {
 
 function escapeId(id: string): string {
   return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id.replace(/"/g, '\\"')
+}
+
+/** The first image file on the clipboard: a screenshot tool leaves one there. */
+function imageOf(data: DataTransfer | null | undefined): File | undefined {
+  for (const item of Array.from(data?.items ?? [])) {
+    if (item.kind === 'file' && item.type.startsWith('image/')) return item.getAsFile() ?? undefined
+  }
+  return undefined
 }

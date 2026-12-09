@@ -26,6 +26,8 @@ const props = defineProps<{
    * empty board may still be saved so the domain can say why it refuses.
    */
   editing?: boolean
+  /** Stores a pasted image and answers its URL; `undefined` when it was not stored. */
+  pasteImage?: (file: File) => Promise<string | undefined>
 }>()
 const emit = defineEmits<{
   submit: [body: string]
@@ -190,7 +192,7 @@ onMounted(() => {
   if (!host) return
   const store = new WhiteboardDocument('')
   doc.value = store
-  board.value = mountWhiteboard(host, store)
+  board.value = mountWhiteboard(host, store, props.pasteImage ? { pasteImage: props.pasteImage } : {})
   unsubscribe = store.subscribe(() => {
     empty.value = store.toMarkdown().trim() === ''
   })

@@ -5,6 +5,7 @@ import { httpEntryRepository } from '../adapters/http-entry-repository.js'
 import { httpLabelsClient } from '../adapters/http-labels-client.js'
 import { httpPropertiesClient } from '../adapters/http-properties-client.js'
 import { httpRequestsClient } from '../adapters/http-requests-client.js'
+import { httpImagesClient } from '../adapters/http-images-client.js'
 import { httpTasksClient } from '../adapters/http-tasks-client.js'
 import { httpProgramsClient } from '../adapters/http-programs-client.js'
 import { httpVaultClient } from '../adapters/http-vault-client.js'
@@ -45,7 +46,7 @@ async function boot(): Promise<void> {
   await mountShell(host, {
     modules: MODULES,
     deps: {
-      shared: { zone, now: systemClock.now },
+      shared: { zone, now: systemClock.now, images: httpImagesClient({ config }) },
       own: {
         'daily-log': {
           createEntry: createEntry({ entries, clock: systemClock, ids: uuidIds }),
