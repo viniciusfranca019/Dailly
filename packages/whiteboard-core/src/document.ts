@@ -229,8 +229,9 @@ export class WhiteboardDocument {
   }
 
   /**
-   * Parse one markdown line and put it right below a block, as its next
-   * sibling. Answers the new block's id. How a pasted image enters the board.
+   * Parse one markdown line and put it right below a block: its next sibling,
+   * its first child when it shows children, or in its place when it is an
+   * empty line. Answers the new block's id. How a pasted image enters the board.
    */
   insertAfter(id: string, line: string): string | undefined {
     const resolved = this.registry.resolve(line)
@@ -243,7 +244,19 @@ export class WhiteboardDocument {
     }) as Block
 
     const next = updateSiblingsOf(this.#blocks, id, (siblings, index) => {
+      const current = siblings[index]!
       const rebuilt = siblings.slice()
+      // An empty line is where the person meant to put it: take its place.
+      if (current.type === 'paragraph' && current.text === '' && current.children.length === 0) {
+        rebuilt[index] = block
+        return rebuilt
+      }
+      // With visible children, the line right under the block is its first
+      // child: the same place splitBlock puts a new line.
+      if (current.children.length > 0 && !current.collapsed) {
+        rebuilt[index] = { ...current, children: [block, ...current.children] } as Block
+        return rebuilt
+      }
       rebuilt.splice(index + 1, 0, block)
       return rebuilt
     })

@@ -96,12 +96,12 @@ describe('the image block', () => {
   })
 
   it('C1: an image pasted into the last block gets an empty paragraph below it', () => {
-    const doc = new WhiteboardDocument('')
+    const doc = new WhiteboardDocument('texto')
 
     doc.insertAfter(doc.blocks[0]!.id, LINE)
 
     expect(doc.blocks.map((block) => block.type)).toEqual(['paragraph', 'image', 'paragraph'])
-    expect(doc.toMarkdown()).toBe(`\n${LINE}`)
+    expect(doc.toMarkdown()).toBe(`texto\n${LINE}`)
   })
 
   it('text typed into the paragraph after the image is kept', () => {
@@ -110,5 +110,23 @@ describe('the image block', () => {
     doc.setText(doc.blocks[1]!.id, 'nota')
 
     expect(doc.toMarkdown()).toBe(`${LINE}\nnota`)
+  })
+
+  it('C1: in a block with visible children, the image goes right under it, as its first child', () => {
+    const doc = new WhiteboardDocument('- pai\n  - filho')
+
+    doc.insertAfter(doc.blocks[0]!.id, LINE)
+
+    expect(doc.toMarkdown()).toBe(['- pai', `  ${LINE}`, '  - filho'].join('\n'))
+  })
+
+  it('C1: pasted into an empty paragraph, the image takes its place instead of leaving a blank line', () => {
+    const doc = new WhiteboardDocument(LINE)
+    const second = `![](/api/images/${'b'.repeat(64)}.png)`
+
+    doc.insertAfter(doc.blocks[1]!.id, second)
+
+    expect(doc.toMarkdown()).toBe(`${LINE}\n${second}`)
+    expect(doc.blocks.map((block) => block.type)).toEqual(['image', 'image', 'paragraph'])
   })
 })
