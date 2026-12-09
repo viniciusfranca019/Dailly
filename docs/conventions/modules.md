@@ -109,7 +109,7 @@ server/src/modules/<id>/
   `TOwn`. Do lado do servidor não há flag de build; a rota de um módulo
   desligado na tela fica só sem quem a chame.
 - **Dependência própria vai no `provide`**, construída pelo módulo a partir do
-  `ProvideContext` (`db`, `zone`, `vault`), e não como campo novo em
+  `ProvideContext` (`db`, `zone`, `vault`, `imagesDir`), e não como campo novo em
   `ServerModuleDeps`, que hoje só carrega a zona. Cada campo novo ali faria
   todos os módulos verem uma dependência que só um usa. Não há exceção: o
   entries também constrói o repositório dele no `provide` (card #29).
