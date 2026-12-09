@@ -27,6 +27,10 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-02T20:30:00-03:00 }
   edita e Ctrl/Cmd+clique abre o link; num só de leitura o clique abre.
 - Marcador sem par ou com espaço na borda (`2 ** 3`) fica como foi escrito, e só
   `http:`, `https:` e `mailto:` viram link: `javascript:` e o resto ficam como texto.
+- Ctrl+V de um print (PNG, JPEG, GIF ou WebP) põe a imagem num bloco logo abaixo do
+  cursor, no Daily Log, no corpo da tarefa e nos comentários. A imagem vira um arquivo
+  pela API ([Imagens coladas](/features/imagens-coladas.md)); se o upload falha, a tela
+  diz por quê e nada entra. Backspace no começo do bloco de baixo apaga a imagem.
 - No Daily Log, a barra H1, H2, •, 1. e ☐ aplica o tipo ao bloco do cursor. Ela é do
   `Composer.vue`, não do editor.
 - `/playground/` (no `make dev`) abre o editor sozinho, para conferir comportamento real
@@ -59,6 +63,7 @@ conjunto chegaram em 2026-09-16, em commits diretos. Sempre ligado.
 # Limites
 
 - Sem atalho nem botão de formatação inline: o markdown inline é escrito à mão. Sem
-  riscado, sublinhado, imagem nem HTML; o itálico é só com `*`, não com `_`, para não
+  riscado, sublinhado nem HTML; imagem só colada, e só a guardada pela própria API
+  (`![](https://…)` de outro site fica texto, para o diário não carregar nada de fora); o itálico é só com `*`, não com `_`, para não
   pegar `snake_case`.
 - O `vue-tsc` não roda com o TypeScript 7, então o `Composer.vue` não é typechecado.
