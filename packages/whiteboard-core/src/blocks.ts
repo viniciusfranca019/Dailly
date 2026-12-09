@@ -47,6 +47,13 @@ export interface ParagraphBlock extends BlockBase {
   readonly type: 'paragraph'
 }
 
+/** A pasted image. `text` is its alt text; the block has no editable text on screen. */
+export interface ImageBlock extends BlockBase {
+  readonly type: 'image'
+  /** Always the diary's own `/api/images/<sha256>.<ext>`. */
+  readonly src: string
+}
+
 /**
  * The structural shape every block satisfies — including types registered
  * from outside this file. Generic constraints use this, so third-party block
@@ -63,6 +70,7 @@ export type Block =
   | BulletedListBlock
   | NumberedListBlock
   | ParagraphBlock
+  | ImageBlock
 
 export type BlockType = Block['type']
 

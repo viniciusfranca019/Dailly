@@ -199,6 +199,13 @@ export class WhiteboardDocument {
     const target = previous ? lastVisibleDescendant(previous) : location.parent
     if (!target) return undefined
 
+    // An image has no text to join into: Backspace below it removes the image
+    // and leaves the caret where it was, at the start of this block.
+    if (previous && target === previous && previous.type === 'image') {
+      this.remove(previous.id)
+      return { id, offset: 0 }
+    }
+
     const offset = target.text.length
 
     const detached = updateSiblingsOf(this.#blocks, id, (siblings, index) =>
@@ -215,6 +222,30 @@ export class WhiteboardDocument {
     )
 
     return { id: target.id, offset }
+  }
+
+  /**
+   * Parse one markdown line and put it right below a block, as its next
+   * sibling. Answers the new block's id. How a pasted image enters the board.
+   */
+  insertAfter(id: string, line: string): string | undefined {
+    const resolved = this.registry.resolve(line)
+    if (!resolved) return undefined
+    const block = resolved.definition.parse({
+      line,
+      match: resolved.match,
+      children: [],
+      nextId: () => this.#mintId(),
+    }) as Block
+
+    const next = updateSiblingsOf(this.#blocks, id, (siblings, index) => {
+      const rebuilt = siblings.slice()
+      rebuilt.splice(index + 1, 0, block)
+      return rebuilt
+    })
+    if (!next) return undefined
+    this.#commit(next)
+    return block.id
   }
 
   /** Drop a block's construct, keeping its text and children. */
