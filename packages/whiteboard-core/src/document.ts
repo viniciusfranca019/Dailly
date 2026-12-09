@@ -236,7 +236,7 @@ export class WhiteboardDocument {
   insertAfter(id: string, line: string): string | undefined {
     const resolved = this.registry.resolve(line)
     if (!resolved) return undefined
-    const block = resolved.definition.parse({
+    let block = resolved.definition.parse({
       line,
       match: resolved.match,
       children: [],
@@ -246,8 +246,10 @@ export class WhiteboardDocument {
     const next = updateSiblingsOf(this.#blocks, id, (siblings, index) => {
       const current = siblings[index]!
       const rebuilt = siblings.slice()
-      // An empty line is where the person meant to put it: take its place.
+      // An empty line is where the person meant to put it: take its place, and
+      // its id, so a second paste still uploading toward this line lands below.
       if (current.type === 'paragraph' && current.text === '' && current.children.length === 0) {
+        block = { ...block, id: current.id } as Block
         rebuilt[index] = block
         return rebuilt
       }

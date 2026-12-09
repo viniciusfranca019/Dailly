@@ -103,4 +103,21 @@ describe('pasting a screenshot', () => {
     expect(pasteImage).not.toHaveBeenCalled()
     expect(store.toMarkdown()).toBe('linha copiada')
   })
+
+  it('C1: two screenshots pasted into the same empty line before either upload answers both land, in order', async () => {
+    const answers: ((url: string) => void)[] = []
+    const pasteImage = () => new Promise<string>((resolve) => answers.push(resolve))
+    const { store, textOf } = mount('', { pasteImage })
+    const line = textOf(store.blocks[0]!.id)
+    const second = `/api/images/${'b'.repeat(64)}.png`
+
+    pasteFile(line, png())
+    pasteFile(line, png())
+    answers[0]!(SRC)
+    await flush()
+    answers[1]!(second)
+    await flush()
+
+    expect(store.toMarkdown()).toBe(`![](${SRC})\n![](${second})`)
+  })
 })
