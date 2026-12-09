@@ -12,7 +12,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 function mount(upload: (file: Blob) => Promise<string>) {
   const host = document.createElement('div')
   document.body.append(host)
-  const deps = { ...testSharedDeps(), images: { upload }, ...testEntryDeps() }
+  const deps = { ...testSharedDeps(), ...testEntryDeps(), images: { upload } }
   createApp(DailyLog, { deps }).mount(host)
   return host
 }

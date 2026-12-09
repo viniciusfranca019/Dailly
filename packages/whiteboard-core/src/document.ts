@@ -199,10 +199,11 @@ export class WhiteboardDocument {
     const target = previous ? lastVisibleDescendant(previous) : location.parent
     if (!target) return undefined
 
-    // An image has no text to join into: Backspace below it removes the image
-    // and leaves the caret where it was, at the start of this block.
-    if (previous && target === previous && previous.type === 'image') {
-      this.remove(previous.id)
+    // An image has no text to join into. Visually above this block, Backspace
+    // removes it; as this block's parent, removing it would take this block
+    // along, so nothing changes. Either way the caret stays where it was.
+    if (target.type === 'image') {
+      if (target !== location.parent) this.remove(target.id)
       return { id, offset: 0 }
     }
 

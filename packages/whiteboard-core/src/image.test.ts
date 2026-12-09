@@ -54,4 +54,25 @@ describe('the image block', () => {
     expect(doc.toMarkdown()).toBe('antes\ndepois')
     expect(caret).toEqual({ id: after.id, offset: 0 })
   })
+
+  it('Backspace below an image nested at the end of the block above removes the image, never folds text into the alt', () => {
+    const doc = new WhiteboardDocument(['- pai', '  - filho', `  ${LINE}`, 'depois'].join('\n'))
+    const after = doc.blocks[1]!
+
+    const caret = doc.mergeWithPrevious(after.id)
+
+    expect(doc.toMarkdown()).toBe(['- pai', '  - filho', 'depois'].join('\n'))
+    expect(caret).toEqual({ id: after.id, offset: 0 })
+  })
+
+  it('Backspace in the first child of an image changes nothing: the text stays a block of its own', () => {
+    const source = [LINE, '  filho da imagem'].join('\n')
+    const doc = new WhiteboardDocument(source)
+    const child = doc.blocks[0]!.children[0]!
+
+    const caret = doc.mergeWithPrevious(child.id)
+
+    expect(doc.toMarkdown()).toBe(source)
+    expect(caret).toEqual({ id: child.id, offset: 0 })
+  })
 })

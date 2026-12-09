@@ -18,6 +18,7 @@ import { parseKey, type TaskStore } from '@dailly/tasks-core'
 import {
   ExecutionFailedError,
   VaultRefusedError,
+  type ImagesPort,
   type ProgramsPort,
   type RequestsPort,
   type SharedDeps,
@@ -58,8 +59,6 @@ export function testSharedDeps(options: { zone?: TimeZone; now?: string } = {}):
   return {
     now: () => options.now ?? '2026-09-16T12:00:00.000Z',
     zone: options.zone ?? UTC,
-    // Nenhuma tela de teste cola imagem sem dizer o que o upload devolve.
-    images: { upload: async () => Promise.reject(new Error('upload de imagem não configurado no teste')) },
   }
 }
 
@@ -74,7 +73,13 @@ export function testEntryDeps(options: { seed?: readonly Entry[]; now?: string }
     deleteEntry: deleteEntry({ entries }),
     labels: testLabelsPort(),
     properties: testPropertiesPort(),
+    images: testImagesPort(),
   }
+}
+
+/** An images port that refuses: a screen test that pastes an image says what the upload answers. */
+export function testImagesPort(): ImagesPort {
+  return { upload: async () => Promise.reject(new Error('image upload not configured in this test')) }
 }
 
 /**

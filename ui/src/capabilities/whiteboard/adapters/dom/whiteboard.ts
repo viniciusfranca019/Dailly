@@ -288,7 +288,11 @@ export function mountWhiteboard(
     if (!text || !container.contains(text)) return
 
     event.preventDefault()
-    const image = options.pasteImage ? imageOf((event as ClipboardEvent).clipboardData) : undefined
+    const data = (event as ClipboardEvent).clipboardData
+    // A screenshot comes alone; text next to an image (a spreadsheet or a
+    // rich-text copy) is what the person meant to paste, as it always was.
+    const hasText = (data?.getData('text/plain') ?? '') !== ''
+    const image = options.pasteImage && !hasText ? imageOf(data) : undefined
     if (image && options.pasteImage) {
       const blockId = text.closest(`[${BLOCK_ID_ATTR}]`)?.getAttribute(BLOCK_ID_ATTR)
       void options.pasteImage(image).then((url) => {

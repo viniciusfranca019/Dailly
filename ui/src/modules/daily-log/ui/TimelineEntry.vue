@@ -3,7 +3,7 @@ import { formatPropertyValue, type Entry, type Label, type PropertyValue } from 
 import { CHIP } from '@capabilities/labels'
 import { timeOf, type TimeZone } from '@dailly/periods'
 import { computed } from 'vue'
-import { titleOf } from '../model/timeline.js'
+import { imagesOf, titleOf } from '../model/timeline.js'
 
 const props = defineProps<{ entry: Entry; zone: TimeZone; editing?: boolean; labels?: readonly Label[] }>()
 
@@ -18,6 +18,8 @@ const chips = computed(() =>
 const emit = defineEmits<{ open: [entry: Entry] }>()
 
 const time = computed(() => timeOf(props.entry.occurredAt, props.zone))
+/** The first pasted image, drawn under the title; the rest open with the entry. */
+const image = computed(() => imagesOf(props.entry.body)[0])
 </script>
 
 <template>
@@ -51,6 +53,14 @@ const time = computed(() => timeOf(props.entry.occurredAt, props.zone))
       <span class="block text-sm font-medium text-gray-200" data-testid="entry-title">
         {{ titleOf(props.entry.body) }}
       </span>
+      <img
+        v-if="image"
+        :src="image.src"
+        :alt="image.alt"
+        loading="lazy"
+        class="mt-2 max-h-40 max-w-full rounded-md"
+        data-testid="entry-image"
+      />
 
       <span v-if="Object.keys(props.entry.props).length > 0" class="mt-1 flex flex-wrap gap-x-2 text-xs text-[#747e8f]">
         <span v-for="(value, name) in props.entry.props" :key="name" data-testid="entry-prop">

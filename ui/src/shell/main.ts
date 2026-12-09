@@ -28,6 +28,8 @@ async function boot(): Promise<void> {
   const config = API_CONFIG
   /** One labels client for every module that puts the global labels on an Entry (card #46). */
   const labels = httpLabelsClient({ config })
+  // One client for both editors that take a pasted image: the Daily Log and the Tasks.
+  const images = httpImagesClient({ config })
   const entries = httpEntryRepository({ config })
 
   // The zone belongs to the API process (ADR 0007), so the renderer asks rather
@@ -46,7 +48,7 @@ async function boot(): Promise<void> {
   await mountShell(host, {
     modules: MODULES,
     deps: {
-      shared: { zone, now: systemClock.now, images: httpImagesClient({ config }) },
+      shared: { zone, now: systemClock.now },
       own: {
         'daily-log': {
           createEntry: createEntry({ entries, clock: systemClock, ids: uuidIds }),
@@ -55,6 +57,7 @@ async function boot(): Promise<void> {
           deleteEntry: deleteEntry({ entries }),
           labels,
           properties: httpPropertiesClient({ config }),
+          images,
         },
         requests: {
           requests: httpRequestsClient({ config }),
@@ -62,7 +65,7 @@ async function boot(): Promise<void> {
           vault: httpVaultClient({ config }),
         },
         // The Daily Log's labels: one client, the same labels on entries and tasks (RN13).
-        tasks: { tasks: httpTasksClient({ config }), labels, programs: httpProgramsClient({ config }) },
+        tasks: { tasks: httpTasksClient({ config }), labels, programs: httpProgramsClient({ config }), images },
       },
     },
   })

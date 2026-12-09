@@ -92,4 +92,15 @@ describe('pasting a screenshot', () => {
     expect(pasteImage).not.toHaveBeenCalled()
     expect(store.toMarkdown()).toBe('texto')
   })
+
+  it('C6: a paste carrying text and an image (a spreadsheet copy) pastes the text, as before', async () => {
+    const pasteImage = vi.fn(async () => SRC)
+    const { store, textOf } = mount('', { pasteImage })
+
+    pasteFile(textOf(store.blocks[0]!.id), png(), 'linha copiada')
+    await flush()
+
+    expect(pasteImage).not.toHaveBeenCalled()
+    expect(store.toMarkdown()).toBe('linha copiada')
+  })
 })

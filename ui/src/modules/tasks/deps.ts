@@ -1,4 +1,4 @@
-import type { LabelsPort, ProgramsPort, TasksPort } from '@shared'
+import type { ImagesPort, LabelsPort, ProgramsPort, TasksPort } from '@shared'
 
 /** What is only the Tasks module's: the port to the tasks, and the global labels (card #46). */
 export interface TasksDeps {
@@ -7,4 +7,6 @@ export interface TasksDeps {
   readonly labels: LabelsPort
   /** Programs and focus (LAB-9), over the same tasks. */
   readonly programs: ProgramsPort
+  /** Where a screenshot pasted into a task body or a comment is stored, the same port as the Daily Log's. */
+  readonly images: ImagesPort
 }

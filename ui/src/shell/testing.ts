@@ -25,7 +25,7 @@ export function testShellDeps(
       },
       tasks: (() => {
         const store = inMemoryTaskStore({ newId: sequentialIds('task').next, now: () => options.now ?? '2026-09-16T12:00:00.000Z' })
-        return { labels: dailyLog.labels, tasks: tasksOver(store), programs: programsOver(store) }
+        return { labels: dailyLog.labels, tasks: tasksOver(store), programs: programsOver(store), images: dailyLog.images }
       })(),
     },
   }

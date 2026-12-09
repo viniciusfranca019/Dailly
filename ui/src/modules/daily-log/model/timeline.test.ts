@@ -1,6 +1,6 @@
 import type { Entry } from '@dailly/domain'
 import { describe, expect, it } from 'vitest'
-import { formatDay, groupByDay, titleOf } from './timeline.js'
+import { formatDay, groupByDay, imagesOf, titleOf } from './timeline.js'
 
 const entry = (id: string, occurredAt: string, body = `corpo de ${id}`): Entry => ({
   id,
@@ -77,5 +77,27 @@ describe('titleOf', () => {
   it('says something rather than nothing when there is no text', () => {
     expect(titleOf('')).toBe('sem título')
     expect(titleOf('#  ')).toBe('sem título')
+  })
+})
+
+const IMG = `/api/images/${'a'.repeat(64)}.png`
+
+describe('titleOf with images', () => {
+  it('C5: skips the image lines and titles by the first text', () => {
+    expect(titleOf(`![](${IMG})\n- o erro do deploy`)).toBe('o erro do deploy')
+  })
+
+  it('C5: an entry with only images is titled "imagem"', () => {
+    expect(titleOf(`![](${IMG})`)).toBe('imagem')
+  })
+})
+
+describe('imagesOf', () => {
+  it('C5: lists the pasted images of a body, nested ones included, by the editor\'s own rule', () => {
+    const other = `/api/images/${'b'.repeat(64)}.webp`
+    expect(imagesOf(`texto\n![a](${IMG})\n- item\n  ![](${other})\n![](https://example.com/x.png)`)).toEqual([
+      { src: IMG, alt: 'a' },
+      { src: other, alt: '' },
+    ])
   })
 })

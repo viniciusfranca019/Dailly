@@ -1,5 +1,6 @@
 import type { Entry } from '@dailly/domain'
 import { dayOf, type CalendarDay, type TimeZone } from '@dailly/periods'
+import { imageDefinition, parse, walk } from '@dailly/whiteboard-core'
 
 /**
  * The timeline, as data.
@@ -54,9 +55,26 @@ export function formatDay(day: CalendarDay): string {
 
 /** The first line of a body, for the timeline's one-line summary. */
 export function titleOf(body: string): string {
-  const firstLine = body.split('\n').find((line) => line.trim() !== '') ?? ''
+  const lines = body.split('\n').filter((line) => line.trim() !== '')
+  // An image line is no title: the card draws it below (`imagesOf`).
+  const text = lines.filter((line) => !imageDefinition.match(line.trim()))
+  if (text.length === 0 && lines.length > 0) return 'imagem'
+  const firstLine = text[0] ?? ''
   // Strip the markdown marker so the timeline shows text, not syntax.
   // `[]` and not `[ ]`: normalization strips the space inside an unchecked
   // todo, so the canonical form has nothing between the brackets.
   return firstLine.replace(/^(#{1,6}\s+|-\s+|\d+\.\s+|\[[ x]?\]\s*)/, '').trim() || 'sem título'
+}
+
+/**
+ * The pasted images of a body, in order, nested ones included. Read through
+ * the editor's own parser, so the timeline shows exactly what the editor
+ * would: an image of another origin is text there and is skipped here.
+ */
+export function imagesOf(body: string): { src: string; alt: string }[] {
+  const images: { src: string; alt: string }[] = []
+  for (const block of walk(parse(body))) {
+    if (block.type === 'image') images.push({ src: block.src, alt: block.text })
+  }
+  return images
 }
