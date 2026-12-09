@@ -13,6 +13,8 @@ dist/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm
+# as imagens coladas no make dev, ao lado do banco de dev
+server/images/
 
 # worktrees
 WIP/

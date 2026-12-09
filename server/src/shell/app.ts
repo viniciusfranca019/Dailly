@@ -1,5 +1,7 @@
 import fastifyStatic from '@fastify/static'
 import Fastify, { type FastifyInstance } from 'fastify'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { MODULES } from '../modules.js'
 import { createVault, type KdfParams } from './vault.js'
 import type { Database } from 'better-sqlite3'
@@ -30,6 +32,12 @@ export interface AppDeps extends ServerModuleDeps {
    * where vite serves the screen and proxies `/api` here.
    */
   readonly uiDir?: string
+  /**
+   * Where pasted images are written. `createServer` puts it next to the
+   * database; a test that builds the app without one gets a directory of its
+   * own under the system temp, so no test writes into the real diary.
+   */
+  readonly imagesDir?: string
   /** Custo do scrypt para cofres novos; só os testes o baixam. */
   readonly kdf?: KdfParams
 }
@@ -47,14 +55,19 @@ export interface AppDeps extends ServerModuleDeps {
  * socket de verdade (ADR 0009) seja a exceção, não a regra.
  */
 export function buildApp(
-  { zone, token, db, secretKey, kdf, uiDir }: AppDeps,
+  { zone, token, db, secretKey, kdf, uiDir, imagesDir }: AppDeps,
   modules: readonly AnyServerModule[] = MODULES,
 ): FastifyInstance {
   assertManifest(modules)
   // Um cofre por processo: a DEK aberta é estado, e o Requests e as rotas do
   // cofre precisam ver a mesma.
   const context = db
-    ? { db, zone, vault: createVault({ db, secretKey, ...(kdf ? { kdf } : {}) }) }
+    ? {
+        db,
+        zone,
+        vault: createVault({ db, secretKey, ...(kdf ? { kdf } : {}) }),
+        imagesDir: imagesDir ?? join(tmpdir(), `dailly-images-${process.pid}`),
+      }
     : undefined
 
   const app = Fastify({

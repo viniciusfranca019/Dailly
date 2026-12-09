@@ -60,6 +60,8 @@ export interface ProvideContext {
   readonly zone: TimeZone
   /** O cofre da ADR 0013: um por processo, porque a DEK aberta é estado. */
   readonly vault: Vault
+  /** Where pasted images live: `images/` next to the database file. */
+  readonly imagesDir: string
 }
 
 interface ServerModuleBase {

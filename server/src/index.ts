@@ -67,6 +67,7 @@ export async function createServer(
       // `createServer`, e um segredo não deve viajar com ela.
       ...(input.secretKey ? { secretKey: input.secretKey } : {}),
       ...(input.uiDir ? { uiDir: input.uiDir } : {}),
+      ...(config.imagesDir ? { imagesDir: config.imagesDir } : {}),
     },
     modules,
   )
