@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-10
+* **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md): o programa tem estado (ativo, concluído, cancelado; migration 13), e fechado sai do foco; `PATCH /programs/:id`. [MCP do dailly](/features/mcp.md) ganha `set_program_status`. [Módulos](/conventions/modules.md) registra o 13 do tasks (programa-estado).
+
 ## 2026-12-09
 * **Update**: [Editor de blocos](/features/whiteboard.md) e [Imagens coladas](/features/imagens-coladas.md): Ctrl+V de um print no whiteboard do Daily Log e do Tasks (feat/colar-imagem-tela).
 * **Creation**: [Imagens coladas](/features/imagens-coladas.md): a API guarda a imagem como arquivo ao lado do banco (feat/colar-imagem). [Arquitetura](/conventions/architecture.md): o backup é o arquivo do banco e a pasta `images/`.
