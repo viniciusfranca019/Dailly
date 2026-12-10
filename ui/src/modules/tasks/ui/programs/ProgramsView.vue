@@ -259,6 +259,7 @@ const FIELDS = [
             v-else
             type="button"
             :aria-expanded="tasksOpen[program.id] ? 'true' : 'false'"
+            :aria-label="`Tarefas de ${program.name} (${program.tasks.length})`"
             class="self-start text-xs text-[#747e8f] hover:text-gray-200"
             @click="tasksOpen = { ...tasksOpen, [program.id]: !tasksOpen[program.id] }"
           >

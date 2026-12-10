@@ -503,6 +503,9 @@ describe('programa-tarefas-toggle: a lista de tarefas do programa abre recolhida
     expect(tasksToggle(card)?.getAttribute('aria-expanded')).toBe('true')
     expect(listedKeys(card)).toEqual(['LAB-5', 'VDT-2'])
     expect(card.textContent).toContain('LAB 5')
+    const todo = (await store.board((await store.boards())[1]!.id))!.statuses[1]!.name
+    expect(card.querySelector('li')?.textContent).toContain(todo)
+    expect(tasksToggle(card)?.getAttribute('aria-label')).toBe('Tarefas de Dailly v1 (2)')
     expect(listedKeys(programCard(host, 'Outro'))).toEqual([])
 
     tasksToggle(card)!.click()
