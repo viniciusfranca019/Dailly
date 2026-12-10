@@ -18,10 +18,12 @@ import {
   TitleRequiredError,
   parseKey,
   InvalidWindowError,
+  ClosedProgramFocusError,
   TaskInOtherProgramError,
   TaskInProgramFocusError,
   TaskNotFoundError,
   isFocusLevel,
+  isProgramStatus,
   parseNewProgram,
   type FocusTarget,
   type BoardPatch,
@@ -425,6 +427,18 @@ export function registerTaskRoutes(app: FastifyInstance, store: TaskStore): void
     }
   })
 
+  // programa-estado: a program is closed (done, canceled) or reopened (active).
+  app.patch('/programs/:id', async (request, reply) => {
+    const body = request.body
+    const status = isRecord(body) ? body.status : undefined
+    if (!isProgramStatus(status)) {
+      return reply.code(400).send({ errors: [{ field: 'status', message: 'o estado é active, done ou canceled' }] })
+    }
+    const program = await store.setProgramStatus((request.params as { id: string }).id, status)
+    if (!program) return reply.code(404).send(PROGRAM_NOT_FOUND)
+    return program
+  })
+
   // programa-comentarios: a program's own comments, the routes of a task's
   // (card #45) with the program's id in place of the key.
   app.get('/programs/:id/comments', async (request, reply) => {
@@ -501,7 +515,9 @@ export function registerTaskRoutes(app: FastifyInstance, store: TaskStore): void
       if (!found) return reply.code(404).send({ error: 'program' in target ? 'programa não encontrado' : TASK_NOT_FOUND.error })
       return reply.code(204).send()
     } catch (error) {
-      if (error instanceof TaskInProgramFocusError) return reply.code(409).send({ error: error.message })
+      if (error instanceof TaskInProgramFocusError || error instanceof ClosedProgramFocusError) {
+        return reply.code(409).send({ error: error.message })
+      }
       throw error
     }
   })
