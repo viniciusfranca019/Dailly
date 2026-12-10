@@ -24,6 +24,10 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
   mostra o selo "concluído" ou "cancelado", e o seletor de foco dele fica desligado até
   ser reaberto. Sem programa fechado, o grupo não aparece; com todos fechados, a página
   diz "Nenhum programa ativo".
+- A lista de tarefas de cada programa abre recolhida, atrás do botão "Tarefas (N)", que
+  abre e fecha só aquele programa (programa-tarefas-toggle). Programa sem tarefa diz
+  "sem tarefas", sem botão. Pôr uma tarefa pelo campo do card abre a lista, para mostrar
+  que ela entrou.
 - **Comentários** em cada programa abre os comentários do próprio programa, do mais
   antigo ao mais novo, com a data e a hora no fuso, e o editor no fim: o mesmo do painel
   da tarefa ([Tasks, painel](/features/tasks-painel.md)). "Comentar" ou Ctrl+Enter envia;
@@ -105,7 +109,8 @@ No card LAB-9, em 2026-11-25, numa pilha de dois PRs: a API em 0.1.29 (#65), as 
 programa e de foco em 0.1.31 (#68). Os comentários do programa e os programas no MCP em
 0.1.32, sem card (programa-comentarios, passo 18 do foco dailly-v1). O estado do
 programa (concluído, cancelado, reaberto) na API e no MCP em 0.1.35, e o grupo recolhido
-da visão Programas em 0.1.36, numa pilha de dois PRs sem card (programa-estado).
+da visão Programas em 0.1.36, numa pilha de dois PRs sem card (programa-estado). A lista
+de tarefas recolhida em 0.1.37, sem card (programa-tarefas-toggle).
 
 # Limites
 
