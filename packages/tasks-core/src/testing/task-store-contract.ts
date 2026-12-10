@@ -24,7 +24,7 @@ import {
   StatusNotFoundError,
   TitleRequiredError,
 } from '../task.js'
-import { TaskInOtherProgramError, TaskInProgramFocusError, TaskNotFoundError } from '../program.js'
+import { ClosedProgramFocusError, TaskInOtherProgramError, TaskInProgramFocusError, TaskNotFoundError } from '../program.js'
 import type { TaskStore } from '../task-store.js'
 
 /**
@@ -667,6 +667,7 @@ export function taskStoreContract(
         windowEnd: '2026-12-19',
         exitWhen: 'os cards dailly v1 em Done',
         focus: null,
+        status: 'active',
       })
       expect(await store.programs()).toEqual([{ ...dailly, tasks: [] }])
     })
@@ -786,6 +787,57 @@ export function taskStoreContract(
 
       expect((await store.programs())[0]?.tasks).toEqual([])
       expect((await store.focus()).P2).toEqual([])
+    })
+  })
+
+  describe(`${label} — estado do programa (programa-estado)`, () => {
+    const NEW = { objective: '', windowStart: null, windowEnd: null, exitWhen: '' }
+    const world = async () => {
+      const store = make()
+      const dailly = await store.createProgram({ name: 'Dailly v1', ...NEW })
+      return { store, dailly }
+    }
+
+    it('C2: o programa é concluído, cancelado e reaberto, e a lista lê o estado novo', async () => {
+      const { store, dailly } = await world()
+
+      expect(await store.setProgramStatus(dailly.id, 'done')).toMatchObject({ id: dailly.id, status: 'done' })
+      expect((await store.programs())[0]?.status).toBe('done')
+      expect((await store.setProgramStatus(dailly.id, 'canceled'))?.status).toBe('canceled')
+      expect((await store.setProgramStatus(dailly.id, 'active'))?.status).toBe('active')
+      expect((await store.programs())[0]?.status).toBe('active')
+    })
+
+    it('C2: programa que não existe é null', async () => {
+      const { store } = await world()
+      expect(await store.setProgramStatus('nope', 'done')).toBeNull()
+    })
+
+    it('C3: concluir ou cancelar tira o programa do foco', async () => {
+      const { store, dailly } = await world()
+      const outro = await store.createProgram({ name: 'Outro', ...NEW })
+      await store.setFocus({ program: dailly.id }, 'P0')
+      await store.setFocus({ program: outro.id }, 'P1')
+
+      expect((await store.setProgramStatus(dailly.id, 'done'))?.focus).toBeNull()
+      await store.setProgramStatus(outro.id, 'canceled')
+
+      expect(await store.focus()).toEqual({ P0: [], P1: [], P2: [] })
+      expect((await store.programs()).map((program) => program.focus)).toEqual([null, null])
+    })
+
+    it('C4: programa fechado não entra em foco, e reaberto entra', async () => {
+      const { store, dailly } = await world()
+      await store.setProgramStatus(dailly.id, 'done')
+
+      await expect(store.setFocus({ program: dailly.id }, 'P0')).rejects.toThrow(
+        new ClosedProgramFocusError('Dailly v1').message,
+      )
+      expect(await store.focus()).toEqual({ P0: [], P1: [], P2: [] })
+      expect(await store.setFocus({ program: dailly.id }, null)).toBe(true)
+
+      await store.setProgramStatus(dailly.id, 'active')
+      expect(await store.setFocus({ program: dailly.id }, 'P0')).toBe(true)
     })
   })
 

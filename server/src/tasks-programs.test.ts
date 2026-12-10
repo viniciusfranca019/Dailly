@@ -13,7 +13,7 @@ beforeEach(() => {
   app = buildApp({ db: openDatabase(':memory:'), zone: UTC })
 })
 
-const send = (method: 'GET' | 'POST' | 'PUT', url: string, payload?: unknown) =>
+const send = (method: 'GET' | 'POST' | 'PUT' | 'PATCH', url: string, payload?: unknown) =>
   app.inject({ method, url, ...(payload === undefined ? {} : { payload: payload as object }) })
 
 /** Boards Labs (LAB-1..5) and VDT (VDT-1..2), and the program "Dailly v1". */
@@ -42,7 +42,7 @@ describe('POST /programs', () => {
   it('C1: answers 201 with the program, listed with no task and out of focus', async () => {
     const { dailly } = await world()
 
-    expect(dailly).toMatchObject({ name: 'Dailly v1', windowStart: '2026-11-25', windowEnd: '2026-12-19', focus: null })
+    expect(dailly).toMatchObject({ name: 'Dailly v1', windowStart: '2026-11-25', windowEnd: '2026-12-19', focus: null, status: 'active' })
     expect((await send('GET', '/programs')).json()).toEqual([{ ...dailly, tasks: [] }])
   })
 
@@ -145,5 +145,51 @@ describe('PUT /focus', () => {
     expect((await send('PUT', '/focus', { program: dailly.id, task: 'LAB-1', level: 'P0' })).statusCode).toBe(400)
     expect((await send('PUT', '/focus', { program: 'nope', level: 'P0' })).statusCode).toBe(404)
     expect((await send('PUT', '/focus', { task: 'LAB-99', level: 'P0' })).statusCode).toBe(404)
+  })
+})
+
+describe('PATCH /programs/:id (programa-estado)', () => {
+  it('C2: done, canceled and active again, each answered with the program and read back in the list', async () => {
+    const { dailly } = await world()
+
+    const done = await send('PATCH', `/programs/${dailly.id}`, { status: 'done' })
+    expect(done.statusCode).toBe(200)
+    expect(done.json()).toMatchObject({ id: dailly.id, status: 'done' })
+    expect((await send('PATCH', `/programs/${dailly.id}`, { status: 'canceled' })).json().status).toBe('canceled')
+    expect((await send('PATCH', `/programs/${dailly.id}`, { status: 'active' })).json().status).toBe('active')
+    expect((await send('GET', '/programs')).json()[0].status).toBe('active')
+  })
+
+  it('C2: refuses a status it does not know with 400 on status, and 404 for a program that does not exist', async () => {
+    const { dailly } = await world()
+
+    for (const payload of [{ status: 'archived' }, {}, { status: 1 }]) {
+      const answer = await send('PATCH', `/programs/${dailly.id}`, payload)
+      expect(answer.statusCode).toBe(400)
+      expect(answer.json().errors[0].field).toBe('status')
+    }
+    expect((await send('GET', '/programs')).json()[0].status).toBe('active')
+    expect((await send('PATCH', '/programs/nope', { status: 'done' })).statusCode).toBe(404)
+  })
+
+  it('C3: closing a program in focus takes it out of focus', async () => {
+    const { dailly } = await world()
+    await send('PUT', '/focus', { program: dailly.id, level: 'P0' })
+
+    expect((await send('PATCH', `/programs/${dailly.id}`, { status: 'done' })).json().focus).toBeNull()
+
+    expect((await send('GET', '/focus')).json()).toEqual({ P0: [], P1: [], P2: [] })
+  })
+
+  it('C4: a level on a closed program is refused with 409, and reopened it goes in', async () => {
+    const { dailly } = await world()
+    await send('PATCH', `/programs/${dailly.id}`, { status: 'canceled' })
+
+    const refused = await send('PUT', '/focus', { program: dailly.id, level: 'P1' })
+    expect(refused.statusCode).toBe(409)
+    expect(refused.json().error).toBe('o programa Dailly v1 está fechado: reabra o programa para pô-lo em foco')
+
+    await send('PATCH', `/programs/${dailly.id}`, { status: 'active' })
+    expect((await send('PUT', '/focus', { program: dailly.id, level: 'P1' })).statusCode).toBe(204)
   })
 })

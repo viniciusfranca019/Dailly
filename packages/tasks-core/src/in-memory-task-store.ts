@@ -9,6 +9,7 @@ import {
 import { normalizeCommentBody, type TaskComment } from './comment.js'
 import { completionAfterMove, ranksOnTop } from './move.js'
 import {
+  ClosedProgramFocusError,
   TaskInOtherProgramError,
   TaskInProgramFocusError,
   TaskNotFoundError,
@@ -108,7 +109,7 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
   }
 
   /** LAB-9: the programs, their members by task id, and what is in focus. */
-  const programs: Program[] = []
+  let programs: Program[] = []
   const members = new Map<string, { programId: string; order: number }>()
   let focusItems: { kind: 'program' | 'task'; id: string; level: FocusLevel; order: number }[] = []
   let order = 0
@@ -368,7 +369,7 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
     },
 
     async createProgram(input) {
-      const program: Program = { id: newId(), ...input, focus: null }
+      const program: Program = { id: newId(), ...input, focus: null, status: 'active' }
       programs.push(program)
       return program
     },
@@ -398,6 +399,15 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
       return { program: program ? withFocus(program) : null }
     },
 
+    async setProgramStatus(programId, status) {
+      const program = programs.find((candidate) => candidate.id === programId)
+      if (!program) return null
+      const updated: Program = { ...program, status }
+      programs = programs.map((candidate) => (candidate.id === programId ? updated : candidate))
+      if (status !== 'active') dropFocus('program', programId)
+      return withFocus(updated)
+    },
+
     async focus() {
       const board: Record<FocusLevel, FocusItem[]> = { P0: [], P1: [], P2: [] }
       for (const item of [...focusItems].sort((a, b) => a.order - b.order)) {
@@ -416,7 +426,9 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
       let kind: 'program' | 'task'
       let id: string
       if ('program' in target) {
-        if (!programs.some((program) => program.id === target.program)) return false
+        const program = programs.find((candidate) => candidate.id === target.program)
+        if (!program) return false
+        if (level !== null && program.status !== 'active') throw new ClosedProgramFocusError(program.name)
         kind = 'program'
         id = target.program
       } else {

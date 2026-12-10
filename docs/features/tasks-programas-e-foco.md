@@ -41,6 +41,7 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
 | Data fora de AAAA-MM-DD | a data da janela é AAAA-MM-DD |
 | Tarefa que já está noutro programa | LAB-5 já está no programa Dailly v1 |
 | Tarefa de programa posta em foco | LAB-5 é do programa Dailly v1: ponha o programa em foco |
+| Programa concluído ou cancelado posto em foco | o programa Dailly v1 está fechado: reabra o programa para pô-lo em foco |
 
 # Regras
 
@@ -53,6 +54,13 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
   de um programa herda o nível dele. A avulsa em foco que entra num programa perde o
   foco dela, porque passa a valer o do programa.
 - O teto de cada nível não é aplicado: a lista mostra quantos itens tem.
+- **O programa tem estado** (programa-estado): `active`, `done` ou `canceled`, e
+  qualquer um vai para qualquer outro, então reabrir é voltar a `active`. Nasce `active`,
+  e os programas de antes da migration 13 também são `active`. **Concluir ou cancelar
+  tira o programa do foco**, e programa fechado não volta ao foco enquanto não for
+  reaberto ("o programa Dailly v1 está fechado: reabra o programa para pô-lo em foco",
+  409). `PATCH /programs/:id {status}` responde o programa; estado desconhecido é 400 no
+  campo `status`, programa que não existe é 404.
 - `GET/POST /programs`, `POST /programs/:id/tasks {key}`, `GET /tasks/:key/program`,
   `GET /focus` e `PUT /focus {program | task, level}` (`level: null` tira do foco).
   Recusa de formato é 400 com o campo; tarefa noutro programa e tarefa de programa em
@@ -79,7 +87,7 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
 
 - `packages/tasks-core/src/program.ts` (modelo e recusas) e o `TaskStore`, com a suíte de
   contrato
-- `server/src/modules/tasks/` (migrations 11 e 12, store SQLite, rotas)
+- `server/src/modules/tasks/` (migrations 11, 12 e 13, store SQLite, rotas)
 - `mcp/src/programs.ts` (as tools de programa)
 - `ui/src/modules/tasks/model/scope-filter.ts` (os cortes dos filtros, sem DOM)
 - `ui/src/modules/tasks/ui/programs/`, `ui/src/shared/programs.ts`,
@@ -89,14 +97,17 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
 
 No card LAB-9, em 2026-11-25, numa pilha de dois PRs: a API em 0.1.29 (#65), as telas em 0.1.30. Os filtros de
 programa e de foco em 0.1.31 (#68). Os comentários do programa e os programas no MCP em
-0.1.32, sem card (programa-comentarios, passo 18 do foco dailly-v1).
+0.1.32, sem card (programa-comentarios, passo 18 do foco dailly-v1). O estado do
+programa (concluído, cancelado, reaberto) na API e no MCP em 0.1.35, sem card
+(programa-estado).
 
 # Limites
 
-- Não fecha nem arquiva programa, e não tem resultado, Ativo nem avaliação.
+- Fecha (concluído, cancelado) e reabre programa, mas não arquiva, e não tem resultado
+  nem avaliação.
 - Não tira uma tarefa de um programa, e não tem programa dentro de programa.
-- No MCP, só a leitura dos programas e os comentários deles: criar programa, pôr tarefa
-  e foco ficam na tela.
+- No MCP, a leitura dos programas, o estado e os comentários deles: criar programa, pôr
+  tarefa e foco ficam na tela.
 - Comentário de programa não tem resposta, menção nem edição, como o de tarefa.
 - Uma tarefa criada com o filtro de programa ou de foco ligado não entra no programa nem no
   foco, então some da tela até o filtro ser limpo.

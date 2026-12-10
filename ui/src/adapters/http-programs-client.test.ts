@@ -11,6 +11,7 @@ const program = {
   windowEnd: '2026-12-19',
   exitWhen: 'os cards em Done',
   focus: null,
+  status: 'active',
 }
 const withTasks = { ...program, tasks: [{ key: 'LAB-5', title: 'markdown', status: 'To Do', boardId: 'labs' }] }
 
@@ -32,7 +33,7 @@ describe('httpProgramsClient (LAB-9)', () => {
   it('creates a program with a POST of its fields', async () => {
     const seen: { url?: string; init?: RequestInit } = {}
     const client = httpProgramsClient({ config, fetch: answering(201, program, seen) })
-    const { id: _id, focus: _focus, ...input } = program
+    const { id: _id, focus: _focus, status: _status, ...input } = program
     expect(await client.createProgram(input)).toEqual(program)
     expect(seen.init?.method).toBe('POST')
     expect(JSON.parse(String(seen.init?.body))).toEqual(input)
@@ -100,6 +101,23 @@ describe('httpProgramsClient (LAB-9)', () => {
     await expect(httpProgramsClient({ config, fetch: answering(200, [{ id: 1 }]) }).programs()).rejects.toThrow(
       'num formato que não reconheço',
     )
+    await expect(
+      httpProgramsClient({ config, fetch: answering(200, [{ ...withTasks, status: 'archived' }]) }).programs(),
+    ).rejects.toThrow('num formato que não reconheço')
+  })
+
+  it('sets the status with a PATCH under the program id, and null when the program is gone (programa-estado)', async () => {
+    const seen: { url?: string; init?: RequestInit } = {}
+    const done = { ...program, status: 'done' }
+    const client = httpProgramsClient({ config, fetch: answering(200, done, seen) })
+
+    expect(await client.setProgramStatus('p1', 'done')).toEqual(done)
+    expect(seen.url).toBe('/api/programs/p1')
+    expect(seen.init?.method).toBe('PATCH')
+    expect(JSON.parse(String(seen.init?.body))).toEqual({ status: 'done' })
+    expect(
+      await httpProgramsClient({ config, fetch: answering(404, { error: 'programa não encontrado' }) }).setProgramStatus('p1', 'done'),
+    ).toBeNull()
   })
 })
 

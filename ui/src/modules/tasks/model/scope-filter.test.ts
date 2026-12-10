@@ -27,6 +27,7 @@ const program = (id: string, keys: string[], focus: ProgramWithTasks['focus'] = 
   windowEnd: null,
   exitWhen: '',
   focus,
+  status: 'active',
   tasks: keys.map((key) => ({ key, title: key, status: 'A fazer', boardId: 'tasks' })),
 })
 

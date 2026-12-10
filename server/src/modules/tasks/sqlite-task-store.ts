@@ -29,6 +29,7 @@ import {
   normalizePrefix,
   normalizeTitle,
   rankBetween,
+  ClosedProgramFocusError,
   TaskInOtherProgramError,
   TaskInProgramFocusError,
   TaskNotFoundError,
@@ -37,6 +38,7 @@ import {
   type FocusLevel,
   type FocusTarget,
   type Program,
+  type ProgramStatus,
   type ProgramTask,
   type ProgramWithTasks,
   type NewTask,
@@ -185,8 +187,9 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     window_end: string | null
     exit_when: string
     focus: FocusLevel | null
+    status: ProgramStatus
   }
-  const SELECT_PROGRAM = `SELECT p.id, p.name, p.objective, p.window_start, p.window_end, p.exit_when, f.level AS focus
+  const SELECT_PROGRAM = `SELECT p.id, p.name, p.objective, p.window_start, p.window_end, p.exit_when, p.status, f.level AS focus
     FROM task_programs p LEFT JOIN task_focus f ON f.program_id = p.id`
   const toProgram = (row: ProgramRow): Program => ({
     id: row.id,
@@ -196,6 +199,7 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     windowEnd: row.window_end,
     exitWhen: row.exit_when,
     focus: row.focus,
+    status: row.status,
   })
   const findProgram = (id: string) => db.prepare(`${SELECT_PROGRAM} WHERE p.id = ?`).get(id) as ProgramRow | undefined
   const keyTextOf = (entryId: string) => {
@@ -250,7 +254,9 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     let column: 'program_id' | 'entry_id'
     let id: string
     if ('program' in target) {
-      if (!findProgram(target.program)) return false
+      const program = findProgram(target.program)
+      if (!program) return false
+      if (level !== null && program.status !== 'active') throw new ClosedProgramFocusError(program.name)
       column = 'program_id'
       id = target.program
     } else {
@@ -274,6 +280,13 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
       )
     }
     return true
+  })
+
+  const setProgramStatus = db.transaction((programId: string, status: ProgramStatus): Program | null => {
+    if (!programExists(programId)) return null
+    db.prepare('UPDATE task_programs SET status = ? WHERE id = ?').run(status, programId)
+    if (status !== 'active') db.prepare('DELETE FROM task_focus WHERE program_id = ?').run(programId)
+    return toProgram(findProgram(programId)!)
   })
 
   const createBoard = db.transaction((name: string, prefix: string): Board => {
@@ -574,7 +587,7 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     },
 
     async createProgram(input) {
-      const program: Program = { id: newId(), ...input, focus: null }
+      const program: Program = { id: newId(), ...input, focus: null, status: 'active' }
       db.prepare(
         `INSERT INTO task_programs (id, name, objective, window_start, window_end, exit_when, created_order)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -599,6 +612,10 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
       if (entry === undefined) return null
       const row = programOfEntry(entry)
       return { program: row ? toProgram(row) : null }
+    },
+
+    async setProgramStatus(programId, status) {
+      return setProgramStatus(programId, status)
     },
 
     async focus() {

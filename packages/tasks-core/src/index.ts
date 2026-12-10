@@ -60,13 +60,16 @@ export type { Priority, StatusCategory, Task, TaskKey, TaskStatus } from './task
 export type { CommentDeletion, NewTask, ProgramCommentDeletion, TaskBoard, TaskPatch, TaskStore } from './task-store.js'
 
 export {
+  ClosedProgramFocusError,
   FOCUS_LEVELS,
   InvalidFocusLevelError,
   InvalidWindowError,
   TaskInOtherProgramError,
   TaskInProgramFocusError,
   TaskNotFoundError,
+  PROGRAM_STATUSES,
   isFocusLevel,
+  isProgramStatus,
   parseNewProgram,
 } from './program.js'
 export type {
@@ -76,6 +79,7 @@ export type {
   FocusTarget,
   NewProgram,
   Program,
+  ProgramStatus,
   ProgramTask,
   ProgramWithTasks,
 } from './program.js'
