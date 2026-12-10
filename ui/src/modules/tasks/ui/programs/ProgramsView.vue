@@ -85,13 +85,20 @@ async function create(): Promise<void> {
   await load()
 }
 
+/** The programs whose task list is open; every list starts collapsed (programa-tarefas-toggle). */
+const tasksOpen = ref<Record<string, boolean>>({})
+
 async function addTask(program: ProgramWithTasks): Promise<void> {
   const key = (keys.value[program.id] ?? '').trim()
   if (key === '') return
   try {
     const updated = await props.programs.addToProgram(program.id, key)
     refusals.value = { ...refusals.value, [program.id]: updated ? '' : 'programa não encontrado' }
-    if (updated) keys.value = { ...keys.value, [program.id]: '' }
+    if (updated) {
+      keys.value = { ...keys.value, [program.id]: '' }
+      // The list opens to show the task that came in, or "Adicionar" looks like it did nothing.
+      tasksOpen.value = { ...tasksOpen.value, [program.id]: true }
+    }
   } catch (cause) {
     refusals.value = { ...refusals.value, [program.id]: reason(cause, 'não consegui adicionar a tarefa') }
   }
@@ -248,7 +255,16 @@ const FIELDS = [
           <p v-if="program.exitWhen" class="text-xs text-[#747e8f]">sai quando: {{ program.exitWhen }}</p>
 
           <p v-if="program.tasks.length === 0" class="text-xs text-[#747e8f]">sem tarefas</p>
-          <ul v-else class="flex flex-col gap-1 text-sm">
+          <button
+            v-else
+            type="button"
+            :aria-expanded="tasksOpen[program.id] ? 'true' : 'false'"
+            class="self-start text-xs text-[#747e8f] hover:text-gray-200"
+            @click="tasksOpen = { ...tasksOpen, [program.id]: !tasksOpen[program.id] }"
+          >
+            Tarefas ({{ program.tasks.length }})
+          </button>
+          <ul v-if="program.tasks.length > 0 && tasksOpen[program.id]" class="flex flex-col gap-1 text-sm">
             <li v-for="task in program.tasks" :key="task.key" class="flex items-center gap-2">
               <button type="button" class="font-mono text-xs text-[#3b82f6] hover:underline" @click="emit('open', task)">
                 {{ task.key }}
