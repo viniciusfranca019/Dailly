@@ -1,5 +1,5 @@
-version: 0.1.35
+version: 0.1.36
 
-- O programa tem estado: ativo, concluído ou cancelado (migration 13). Os que já existiam ficam ativos.
-- `PATCH /programs/:id {status}` conclui, cancela ou reabre. Concluir ou cancelar tira o programa do foco, e programa fechado só volta ao foco reaberto (409).
-- No MCP, `list_programs` traz o estado e `set_program_status` o muda.
+- Na visão Programas, os programas concluídos e cancelados ficam no fim, num grupo "Concluídos e cancelados (N)" que abre recolhido. Cada um mostra o selo do estado.
+- Cada programa ganha o seletor de estado (ativo, concluído, cancelado). O seletor de foco de um programa fechado fica desligado até ele ser reaberto.
+- Com todos os programas fechados, a página diz "Nenhum programa ativo".

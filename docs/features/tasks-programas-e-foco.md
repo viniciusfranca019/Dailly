@@ -18,6 +18,12 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
   tarefa (`LAB-5`) e a põe nele. A chave de uma tarefa da lista abre o painel dela, no
   board dela.
 - Cada programa tem o seletor de foco: fora de foco, P0, P1 ou P2.
+- Cada programa tem o seletor de estado: ativo, concluído ou cancelado (programa-estado).
+  Os ativos vêm em cima; os concluídos e cancelados ficam no fim, num grupo
+  "Concluídos e cancelados (N)" que abre recolhido e abre e fecha no clique. Cada um
+  mostra o selo "concluído" ou "cancelado", e o seletor de foco dele fica desligado até
+  ser reaberto. Sem programa fechado, o grupo não aparece; com todos fechados, a página
+  diz "Nenhum programa ativo".
 - **Comentários** em cada programa abre os comentários do próprio programa, do mais
   antigo ao mais novo, com a data e a hora no fuso, e o editor no fim: o mesmo do painel
   da tarefa ([Tasks, painel](/features/tasks-painel.md)). "Comentar" ou Ctrl+Enter envia;
@@ -98,8 +104,8 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
 No card LAB-9, em 2026-11-25, numa pilha de dois PRs: a API em 0.1.29 (#65), as telas em 0.1.30. Os filtros de
 programa e de foco em 0.1.31 (#68). Os comentários do programa e os programas no MCP em
 0.1.32, sem card (programa-comentarios, passo 18 do foco dailly-v1). O estado do
-programa (concluído, cancelado, reaberto) na API e no MCP em 0.1.35, sem card
-(programa-estado).
+programa (concluído, cancelado, reaberto) na API e no MCP em 0.1.35, e o grupo recolhido
+da visão Programas em 0.1.36, numa pilha de dois PRs sem card (programa-estado).
 
 # Limites
 
