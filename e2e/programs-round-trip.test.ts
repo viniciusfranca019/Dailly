@@ -45,3 +45,17 @@ describe('Programs, end to end', () => {
     expect(await programs.deleteProgramComment('nope', 'x')).toBe(false)
   })
 })
+
+describe('Programs, end to end — estado (programa-estado)', () => {
+  it('C2–C4: closing travels as done, takes the program out of focus, and the API refusal comes back in its words', async () => {
+    const { programs } = await overTheWire()
+    const dailly = await programs.createProgram({ name: 'Dailly v1', objective: '', windowStart: null, windowEnd: null, exitWhen: '' })
+    expect(dailly.status).toBe('active')
+    await programs.setFocus({ program: dailly.id }, 'P0')
+
+    expect(await programs.setProgramStatus(dailly.id, 'done')).toMatchObject({ status: 'done', focus: null })
+    expect((await programs.programs())[0]?.status).toBe('done')
+    await expect(programs.setFocus({ program: dailly.id }, 'P0')).rejects.toThrow('reabra o programa para pô-lo em foco')
+    expect(await programs.setProgramStatus('nope', 'done')).toBeNull()
+  })
+})

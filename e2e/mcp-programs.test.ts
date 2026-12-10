@@ -67,3 +67,25 @@ describe('C6: A próxima sessão lê pelo MCP', () => {
     expect((await mcp.call('add_program_comment', { program: dailly, body: '   ' })).error).toContain('o comentário é obrigatório')
   })
 })
+
+describe('programa-estado C5: o estado do programa pelo MCP', () => {
+  it('list_programs dá o estado, e set_program_status conclui, cancela e reabre', async () => {
+    const { mcp, dailly } = await harness()
+
+    expect((await mcp.call('list_programs')).ok).toEqual([expect.objectContaining({ id: dailly, status: 'active' })])
+    expect((await mcp.call('set_program_status', { program: dailly, status: 'done' })).ok).toEqual(
+      expect.objectContaining({ id: dailly, status: 'done', focus: null }),
+    )
+    expect((await mcp.call('set_program_status', { program: dailly, status: 'canceled' })).ok).toEqual(
+      expect.objectContaining({ status: 'canceled' }),
+    )
+    await mcp.call('set_program_status', { program: dailly, status: 'active' })
+    expect((await mcp.call('list_programs')).ok).toEqual([expect.objectContaining({ status: 'active' })])
+  })
+
+  it('um programa que não existe é erro da tool que diz "programa não encontrado"', async () => {
+    const { mcp } = await harness()
+
+    expect((await mcp.call('set_program_status', { program: 'nope', status: 'done' })).error).toContain('programa não encontrado')
+  })
+})

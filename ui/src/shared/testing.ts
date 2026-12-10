@@ -282,6 +282,7 @@ export function programsOver(store: TaskStore): ProgramsPort {
     createProgram: (input) => store.createProgram(input),
     addToProgram: (programId, key) => store.addToProgram(programId, keyOf(key)),
     programOf: (key) => store.programOf(key),
+    setProgramStatus: (programId, status) => store.setProgramStatus(programId, status),
     focus: () => store.focus(),
     setFocus: (target, level) =>
       store.setFocus('program' in target ? { program: target.program } : { task: keyOf(target.task) }, level),

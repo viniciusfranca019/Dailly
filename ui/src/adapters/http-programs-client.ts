@@ -2,6 +2,7 @@ import {
   FOCUS_LEVELS,
   formatKey,
   isFocusLevel,
+  isProgramStatus,
   type FocusBoard,
   type FocusItem,
   type Program,
@@ -35,7 +36,8 @@ const parseProgram = (value: unknown): Program => {
     !isTextOrNull(value['windowStart']) ||
     !isTextOrNull(value['windowEnd']) ||
     !isText(value['exitWhen']) ||
-    !(value['focus'] === null || isFocusLevel(value['focus']))
+    !(value['focus'] === null || isFocusLevel(value['focus'])) ||
+    !isProgramStatus(value['status'])
   ) {
     throw wrongShape('um programa')
   }
@@ -47,6 +49,7 @@ const parseProgram = (value: unknown): Program => {
     windowEnd: value['windowEnd'],
     exitWhen: value['exitWhen'],
     focus: value['focus'],
+    status: value['status'],
   }
 }
 
@@ -126,6 +129,15 @@ export function httpProgramsClient(deps: HttpProgramsClientDeps): ProgramsPort {
         if (!isRecord(answer) || !('program' in answer)) throw wrongShape('o programa da tarefa')
         return { program: answer['program'] === null ? null : parseProgram(answer['program']) }
       }, null)
+    },
+    async setProgramStatus(programId, status) {
+      return orGone(
+        async () =>
+          parseProgram(
+            await call(`/programs/${encodeURIComponent(programId)}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+          ),
+        null,
+      )
     },
     async focus() {
       return parseFocus(await call('/focus'))
