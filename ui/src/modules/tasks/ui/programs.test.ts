@@ -408,6 +408,8 @@ describe('programa-estado: os fechados no fim, num grupo recolhido', () => {
     set(labeled<HTMLSelectElement>(programCard(host, 'Dailly v1'), 'Estado de Dailly v1'), 'done')
     await settle()
     expect(shownPrograms(host)).toEqual([])
+    expect(host.textContent).toContain('Nenhum programa ativo')
+    expect(host.textContent).not.toContain('Nenhum programa ainda')
     expect(toggle(host)?.textContent?.trim()).toBe('Concluídos e cancelados (3)')
 
     toggle(host)!.click()
