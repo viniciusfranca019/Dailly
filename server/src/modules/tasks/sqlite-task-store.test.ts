@@ -169,6 +169,31 @@ describe('sqliteTaskStore — migration 12 adds the program comments (programa-c
   })
 })
 
+describe('sqliteTaskStore — migration 13 adds the status of a program (programa-estado)', () => {
+  it('C1: the programs a database at version 12 already had come back active, with their focus', async () => {
+    const db = new Database(':memory:')
+    db.pragma('foreign_keys = ON')
+    const slices = [...entriesModule.migrations, ...TASKS_MIGRATIONS].sort((a, b) => a.version - b.version)
+    for (const migration of slices.filter((one) => one.version <= 12)) db.exec(migration.up)
+    const before = sqliteTaskStore({ db, ...deps() })
+    const program = await before.createProgram({ name: 'Dailly v1', objective: '', windowStart: null, windowEnd: null, exitWhen: '' })
+    db.prepare("INSERT INTO task_focus (program_id, level, set_order) VALUES (?, 'P1', 1)").run(program.id)
+
+    for (const migration of slices.filter((one) => one.version > 12)) db.exec(migration.up)
+    const after = sqliteTaskStore({ db, ...deps() })
+
+    expect(await after.programs()).toEqual([{ ...program, focus: 'P1', status: 'active', tasks: [] }])
+  })
+
+  it('refuses a status the core does not know (CHECK)', async () => {
+    const db = migrated()
+    const store = sqliteTaskStore({ db, ...deps() })
+    const program = await store.createProgram({ name: 'Dailly v1', objective: '', windowStart: null, windowEnd: null, exitWhen: '' })
+
+    expect(() => db.prepare("UPDATE task_programs SET status = 'archived' WHERE id = ?").run(program.id)).toThrow(/CHECK/)
+  })
+})
+
 describe('sqliteTaskStore — program comments of the same instant (programa-comentarios)', () => {
   it('stay in the order they were written, not in the order of their ids', async () => {
     const db = migrated()

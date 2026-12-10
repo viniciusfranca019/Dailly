@@ -1,7 +1,7 @@
 import type { Board, BoardPatch, NewBoard } from './board.js'
 import type { TaskComment } from './comment.js'
 import type { Placement } from './move.js'
-import type { FocusBoard, FocusLevel, FocusTarget, NewProgram, Program, ProgramWithTasks } from './program.js'
+import type { FocusBoard, FocusLevel, FocusTarget, NewProgram, Program, ProgramStatus, ProgramWithTasks } from './program.js'
 import type { TaskSearchResult } from './search.js'
 import type { NewStatus, StatusPatch } from './status.js'
 import type { Priority, Task, TaskKey, TaskStatus } from './task.js'
@@ -138,12 +138,18 @@ export interface TaskStore {
   addProgramComment(programId: string, body: string): Promise<TaskComment | null>
   /** A comment of another program, or of a task, is not found, as one that does not exist. */
   deleteProgramComment(programId: string, id: string): Promise<ProgramCommentDeletion>
+  /**
+   * The program's new status (programa-estado). Done or canceled takes it out
+   * of focus. `null` when no program has that id.
+   */
+  setProgramStatus(programId: string, status: ProgramStatus): Promise<Program | null>
   /** Each level's programs and tasks, in the order they were put there. */
   focus(): Promise<FocusBoard>
   /**
    * Put a program or a task with no program at a level, or out of focus with
    * `null`. A new level puts it last in that level. `false` when the target does
-   * not exist. Throws `TaskInProgramFocusError` for a task of a program.
+   * not exist. Throws `TaskInProgramFocusError` for a task of a program, and
+   * `ClosedProgramFocusError` for a level on a done or canceled program.
    */
   setFocus(target: FocusTarget, level: FocusLevel | null): Promise<boolean>
 }

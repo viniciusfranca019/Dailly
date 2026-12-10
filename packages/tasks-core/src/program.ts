@@ -18,6 +18,17 @@ export type FocusLevel = (typeof FOCUS_LEVELS)[number]
 export const isFocusLevel = (value: unknown): value is FocusLevel =>
   typeof value === 'string' && (FOCUS_LEVELS as readonly string[]).includes(value)
 
+/**
+ * Where a program stands (programa-estado): active while it is being worked,
+ * then done or canceled. Any status goes to any other, so reopening is setting
+ * `active` back; a closed program holds no focus.
+ */
+export const PROGRAM_STATUSES = ['active', 'done', 'canceled'] as const
+export type ProgramStatus = (typeof PROGRAM_STATUSES)[number]
+
+export const isProgramStatus = (value: unknown): value is ProgramStatus =>
+  typeof value === 'string' && (PROGRAM_STATUSES as readonly string[]).includes(value)
+
 export interface Program {
   readonly id: string
   readonly name: string
@@ -28,6 +39,7 @@ export interface Program {
   readonly exitWhen: string
   /** The program's own level, or null when it is out of focus. */
   readonly focus: FocusLevel | null
+  readonly status: ProgramStatus
 }
 
 export interface NewProgram {
@@ -95,6 +107,14 @@ export class TaskInOtherProgramError extends Error {
     readonly programName: string,
   ) {
     super(`${key} já está no programa ${programName}`)
+  }
+}
+
+/** C4 of programa-estado: a done or canceled program holds no focus. */
+export class ClosedProgramFocusError extends Error {
+  override readonly name = 'ClosedProgramFocusError'
+  constructor(readonly programName: string) {
+    super(`o programa ${programName} está fechado: reabra o programa para pô-lo em foco`)
   }
 }
 
