@@ -357,3 +357,95 @@ describe('gate LAB-9 PR 2, iteration 3', () => {
     expect(host.querySelector('[aria-label="Programas"]')).toBeNull()
   })
 })
+
+describe('programa-estado: os fechados no fim, num grupo recolhido', () => {
+  /** "Dailly v1" active, "Infra" done and "Konsuelo" canceled. */
+  async function withClosed() {
+    const store = await world()
+    const NEW = { objective: '', windowStart: null, windowEnd: null, exitWhen: '' }
+    await store.createProgram({ name: 'Dailly v1', ...NEW })
+    const infra = await store.createProgram({ name: 'Infra', ...NEW })
+    const konsuelo = await store.createProgram({ name: 'Konsuelo', ...NEW })
+    await store.setProgramStatus(infra.id, 'done')
+    await store.setProgramStatus(konsuelo.id, 'canceled')
+    return store
+  }
+  const toggle = (host: HTMLElement) =>
+    [...host.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Concluídos e cancelados'))
+  const shownPrograms = (host: HTMLElement) =>
+    [...host.querySelectorAll('article[aria-label^="Programa "]')].map((card) => card.getAttribute('aria-label'))
+
+  it('C6: os ativos aparecem como hoje, e os fechados ficam num grupo recolhido "Concluídos e cancelados (2)"', async () => {
+    const host = await mount(await withClosed())
+    await show(host, 'Programas')
+
+    expect(shownPrograms(host)).toEqual(['Programa Dailly v1'])
+    expect(toggle(host)?.textContent?.trim()).toBe('Concluídos e cancelados (2)')
+    expect(toggle(host)?.getAttribute('aria-expanded')).toBe('false')
+  })
+
+  it('C7: o toggle abre o grupo, com o selo de cada um, e outro clique fecha', async () => {
+    const host = await mount(await withClosed())
+    await show(host, 'Programas')
+
+    toggle(host)!.click()
+    await settle()
+    expect(toggle(host)?.getAttribute('aria-expanded')).toBe('true')
+    expect(shownPrograms(host)).toEqual(['Programa Dailly v1', 'Programa Infra', 'Programa Konsuelo'])
+    expect(programCard(host, 'Infra').querySelector('[data-program-status]')?.textContent?.trim()).toBe('concluído')
+    expect(programCard(host, 'Konsuelo').querySelector('[data-program-status]')?.textContent?.trim()).toBe('cancelado')
+    expect(programCard(host, 'Dailly v1').querySelector('[data-program-status]')).toBeNull()
+
+    toggle(host)!.click()
+    await settle()
+    expect(shownPrograms(host)).toEqual(['Programa Dailly v1'])
+  })
+
+  it('C8: concluir no select leva o programa para o grupo do fim, e reabrir o traz de volta', async () => {
+    const host = await mount(await withClosed())
+    await show(host, 'Programas')
+
+    set(labeled<HTMLSelectElement>(programCard(host, 'Dailly v1'), 'Estado de Dailly v1'), 'done')
+    await settle()
+    expect(shownPrograms(host)).toEqual([])
+    expect(toggle(host)?.textContent?.trim()).toBe('Concluídos e cancelados (3)')
+
+    toggle(host)!.click()
+    await settle()
+    set(labeled<HTMLSelectElement>(programCard(host, 'Infra'), 'Estado de Infra'), 'active')
+    await settle()
+    expect(shownPrograms(host).slice(0, 1)).toEqual(['Programa Infra'])
+    expect(toggle(host)?.textContent?.trim()).toBe('Concluídos e cancelados (2)')
+  })
+
+  it('C8: sem programa fechado, o toggle não aparece', async () => {
+    const store = await world()
+    await store.createProgram({ name: 'Dailly v1', objective: '', windowStart: null, windowEnd: null, exitWhen: '' })
+    const host = await mount(store)
+    await show(host, 'Programas')
+
+    expect(shownPrograms(host)).toEqual(['Programa Dailly v1'])
+    expect(toggle(host)).toBeUndefined()
+  })
+
+  it('o programa fechado não oferece foco, e a recusa de mudar o estado aparece no card', async () => {
+    const store = await withClosed()
+    const real = programsOver(store)
+    const host = document.createElement('div')
+    document.body.append(host)
+    const refusing = { ...real, setProgramStatus: async () => Promise.reject(new Error('não consegui mudar o estado')) }
+    app = createApp(Tasks, { deps: { ...testSharedDeps(), tasks: tasksOver(store), programs: refusing } })
+    app.mount(host)
+    await settle()
+    await show(host, 'Programas')
+
+    toggle(host)!.click()
+    await settle()
+    expect(labeled<HTMLSelectElement>(programCard(host, 'Infra'), 'Foco de Infra').disabled).toBe(true)
+    expect(labeled<HTMLSelectElement>(programCard(host, 'Dailly v1'), 'Foco de Dailly v1').disabled).toBe(false)
+
+    set(labeled<HTMLSelectElement>(programCard(host, 'Dailly v1'), 'Estado de Dailly v1'), 'done')
+    await settle()
+    expect(programCard(host, 'Dailly v1').querySelector('[role="alert"]')?.textContent?.trim()).toBe('não consegui mudar o estado')
+  })
+})

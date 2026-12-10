@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import type { TimeZone } from '@dailly/periods'
-import { FOCUS_LEVELS, InvalidWindowError, NameRequiredError, isFocusLevel, parseNewProgram } from '@dailly/tasks-core'
-import type { FocusLevel, ImagesPort, ProgramWithTasks, ProgramsPort } from '@shared'
-import { onMounted, ref } from 'vue'
+import {
+  FOCUS_LEVELS,
+  InvalidWindowError,
+  NameRequiredError,
+  isFocusLevel,
+  isProgramStatus,
+  parseNewProgram,
+} from '@dailly/tasks-core'
+import type { FocusLevel, ImagesPort, ProgramStatus, ProgramWithTasks, ProgramsPort } from '@shared'
+import { computed, onMounted, ref } from 'vue'
 import TaskComments, { type CommentsAccess } from '../detail/TaskComments.vue'
 import { shownWindow } from './window.js'
 
@@ -14,6 +21,9 @@ import { shownWindow } from './window.js'
  *
  * Each program's own comments (programa-comentarios) open under its card, in
  * the same list and editor as a task's: only the access changes.
+ *
+ * The done and canceled programs (programa-estado) sit at the end, in a group
+ * that starts collapsed, so the list shows what is being worked on.
  */
 const props = defineProps<{ programs: ProgramsPort; zone: TimeZone; images: ImagesPort }>()
 const emit = defineEmits<{ open: [task: { key: string; boardId: string }] }>()
@@ -27,6 +37,15 @@ const draft = ref({ name: '', objective: '', windowStart: '', windowEnd: '', exi
 const formError = ref<string | null>(null)
 const keys = ref<Record<string, string>>({})
 const refusals = ref<Record<string, string>>({})
+
+/** The active programs first, then the closed ones, each in the order of creation. */
+const groups = computed(() => [
+  { id: 'active', programs: list.value.filter((program) => program.status === 'active') },
+  { id: 'closed', programs: list.value.filter((program) => program.status !== 'active') },
+])
+const closedOpen = ref(false)
+
+const STATUS_LABELS: Record<ProgramStatus, string> = { active: 'ativo', done: 'concluído', canceled: 'cancelado' }
 
 const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback)
 
@@ -84,6 +103,17 @@ async function setFocus(program: ProgramWithTasks, value: string): Promise<void>
     refusals.value = { ...refusals.value, [program.id]: '' }
   } catch (cause) {
     refusals.value = { ...refusals.value, [program.id]: reason(cause, 'não consegui mudar o foco') }
+  }
+  await load()
+}
+
+async function setStatus(program: ProgramWithTasks, value: string): Promise<void> {
+  if (!isProgramStatus(value)) return
+  try {
+    const updated = await props.programs.setProgramStatus(program.id, value)
+    refusals.value = { ...refusals.value, [program.id]: updated ? '' : 'programa não encontrado' }
+  } catch (cause) {
+    refusals.value = { ...refusals.value, [program.id]: reason(cause, 'não consegui mudar o estado') }
   }
   await load()
 }
@@ -159,18 +189,49 @@ const FIELDS = [
 
     <p v-if="!loading && list.length === 0 && !failed" class="text-sm text-[#747e8f]">Nenhum programa ainda</p>
 
+    <template v-for="group in groups" :key="group.id">
+    <button
+      v-if="group.id === 'closed' && group.programs.length > 0"
+      type="button"
+      :aria-expanded="closedOpen ? 'true' : 'false'"
+      class="self-start text-xs text-[#747e8f] hover:text-gray-200"
+      @click="closedOpen = !closedOpen"
+    >
+      Concluídos e cancelados ({{ group.programs.length }})
+    </button>
+    <template v-if="group.id === 'active' || closedOpen">
     <article
-      v-for="program in list"
+      v-for="program in group.programs"
       :key="program.id"
       :aria-label="`Programa ${program.name}`"
       class="flex flex-col gap-2 rounded-lg border border-[#1e2638] p-3"
+      :class="program.status === 'active' ? '' : 'opacity-70'"
     >
       <header class="flex items-center gap-3">
         <h2 class="text-sm font-medium text-gray-100">{{ program.name }}</h2>
+        <span
+          v-if="program.status !== 'active'"
+          data-program-status
+          class="rounded-md border border-[#1e2638] px-1.5 py-0.5 text-[10px] text-[#747e8f]"
+        >
+          {{ STATUS_LABELS[program.status] }}
+        </span>
+        <select
+          :aria-label="`Estado de ${program.name}`"
+          :value="program.status"
+          class="ml-auto rounded-md border border-[#1e2638] bg-transparent px-1 py-0.5 text-xs text-gray-200"
+          @change="setStatus(program, ($event.target as HTMLSelectElement).value)"
+        >
+          <option v-for="(label, status) in STATUS_LABELS" :key="status" :value="status" class="bg-[#0b101b]">
+            {{ label }}
+          </option>
+        </select>
         <select
           :aria-label="`Foco de ${program.name}`"
           :value="program.focus ?? ''"
-          class="ml-auto rounded-md border border-[#1e2638] bg-transparent px-1 py-0.5 text-xs text-gray-200"
+          :disabled="program.status !== 'active'"
+          :title="program.status === 'active' ? undefined : 'reabra o programa para pô-lo em foco'"
+          class="rounded-md border border-[#1e2638] bg-transparent px-1 py-0.5 text-xs text-gray-200 disabled:opacity-50"
           @change="setFocus(program, ($event.target as HTMLSelectElement).value)"
         >
           <option value="" class="bg-[#0b101b]">fora de foco</option>
@@ -222,5 +283,7 @@ const FIELDS = [
         @gone="commentsGone(program)"
       />
     </article>
+    </template>
+    </template>
   </section>
 </template>
