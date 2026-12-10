@@ -87,6 +87,14 @@ async function createProgram(host: HTMLElement, fields: Record<string, string>) 
   await submit(form)
   return form
 }
+/** The task list of a program starts collapsed (programa-tarefas-toggle): open it to reach a task. */
+async function openTasks(host: HTMLElement, program: string) {
+  const toggle = [...programCard(host, program).querySelectorAll<HTMLButtonElement>('button')].find((b) =>
+    b.textContent?.trim().startsWith('Tarefas ('),
+  )!
+  if (toggle.getAttribute('aria-expanded') !== 'true') toggle.click()
+  await settle()
+}
 async function addTask(host: HTMLElement, program: string, key: string) {
   const card = programCard(host, program)
   set(labeled<HTMLInputElement>(card, `Tarefa para ${program}`), key)
@@ -147,12 +155,14 @@ describe('C3: Tarefas de boards diferentes entram num programa', () => {
     const todo = (await store.board((await store.boards())[1]!.id))!.statuses[1]!.name
     expect(rows).toEqual([`LAB-5 LAB 5 ${todo}`, `VDT-2 VDT 2 ${todo}`])
 
+    await openTasks(host, 'Dailly v1')
     button(programCard(host, 'Dailly v1'), 'LAB-5').click()
     await settle()
     expect(labeled(host, 'Programa da tarefa').textContent?.trim()).toBe('Dailly v1')
     expect(labeled<HTMLInputElement>(host, 'Título').value).toBe('LAB 5')
 
     await show(host, 'Programas')
+    await openTasks(host, 'Dailly v1')
     button(programCard(host, 'Dailly v1'), 'VDT-2').click()
     await settle()
     expect(labeled<HTMLSelectElement>(host, 'Board').selectedOptions[0]?.textContent).toBe('VDT')
@@ -173,6 +183,7 @@ describe('C3: Tarefas de boards diferentes entram num programa', () => {
     await store.addToProgram(program.id, { prefix: 'VDT', key: 2 })
     await show(host, 'Programas')
 
+    await openTasks(host, 'Dailly v1')
     button(programCard(host, 'Dailly v1'), 'VDT-2').click()
     await settle()
 
@@ -248,6 +259,7 @@ describe('C5: Programa e tarefa avulsa entram em foco', () => {
     expect(level(host, 'P0')).toEqual(['Dailly v1'])
     expect(level(host, 'P1')).toEqual(['LAB-8 LAB 8'])
     await show(host, 'Programas')
+    await openTasks(host, 'Dailly v1')
     button(programCard(host, 'Dailly v1'), 'LAB-5').click()
     await settle()
     expect(labeled(host, 'Programa da tarefa').textContent?.trim()).toBe('foco P0 · Dailly v1')
@@ -291,6 +303,7 @@ describe('C7: Tirar do foco', () => {
 
     expect(level(host, 'P0')).toEqual([])
     await show(host, 'Programas')
+    await openTasks(host, 'Dailly v1')
     expect(programCard(host, 'Dailly v1').textContent).toContain('LAB-5')
     expect(labeled<HTMLSelectElement>(programCard(host, 'Dailly v1'), 'Foco de Dailly v1').value).toBe('')
   })
@@ -449,5 +462,75 @@ describe('programa-estado: os fechados no fim, num grupo recolhido', () => {
     set(labeled<HTMLSelectElement>(programCard(host, 'Dailly v1'), 'Estado de Dailly v1'), 'done')
     await settle()
     expect(programCard(host, 'Dailly v1').querySelector('[role="alert"]')?.textContent?.trim()).toBe('não consegui mudar o estado')
+  })
+})
+
+describe('programa-tarefas-toggle: a lista de tarefas do programa abre recolhida', () => {
+  /** "Dailly v1" with LAB-5 and VDT-2, and "Vazio" with none, made in the store. */
+  async function withTasks() {
+    const store = await world()
+    const NEW = { objective: '', windowStart: null, windowEnd: null, exitWhen: '' }
+    const dailly = await store.createProgram({ name: 'Dailly v1', ...NEW })
+    await store.createProgram({ name: 'Vazio', ...NEW })
+    await store.addToProgram(dailly.id, { prefix: 'LAB', key: 5 })
+    await store.addToProgram(dailly.id, { prefix: 'VDT', key: 2 })
+    return store
+  }
+  const tasksToggle = (card: Element) =>
+    [...card.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.trim().startsWith('Tarefas ('))
+  const listedKeys = (card: Element) => [...card.querySelectorAll('li button')].map((b) => b.textContent?.trim())
+
+  it('C1: o card mostra "Tarefas (2)" recolhido, sem a lista', async () => {
+    const host = await mount(await withTasks())
+    await show(host, 'Programas')
+
+    const card = programCard(host, 'Dailly v1')
+    expect(tasksToggle(card)?.textContent?.trim()).toBe('Tarefas (2)')
+    expect(tasksToggle(card)?.getAttribute('aria-expanded')).toBe('false')
+    expect(listedKeys(card)).toEqual([])
+  })
+
+  it('C2: o clique abre a lista com chave, título e status, outro recolhe, e cada programa abre sozinho', async () => {
+    const store = await withTasks()
+    const other = await store.createProgram({ name: 'Outro', objective: '', windowStart: null, windowEnd: null, exitWhen: '' })
+    await store.addToProgram(other.id, { prefix: 'LAB', key: 1 })
+    const host = await mount(store)
+    await show(host, 'Programas')
+
+    tasksToggle(programCard(host, 'Dailly v1'))!.click()
+    await settle()
+    const card = programCard(host, 'Dailly v1')
+    expect(tasksToggle(card)?.getAttribute('aria-expanded')).toBe('true')
+    expect(listedKeys(card)).toEqual(['LAB-5', 'VDT-2'])
+    expect(card.textContent).toContain('LAB 5')
+    const todo = (await store.board((await store.boards())[1]!.id))!.statuses[1]!.name
+    expect(card.querySelector('li')?.textContent).toContain(todo)
+    expect(tasksToggle(card)?.getAttribute('aria-label')).toBe('Tarefas de Dailly v1 (2)')
+    expect(listedKeys(programCard(host, 'Outro'))).toEqual([])
+
+    tasksToggle(card)!.click()
+    await settle()
+    expect(listedKeys(programCard(host, 'Dailly v1'))).toEqual([])
+  })
+
+  it('C3: programa sem tarefas diz "sem tarefas", sem botão', async () => {
+    const host = await mount(await withTasks())
+    await show(host, 'Programas')
+
+    const card = programCard(host, 'Vazio')
+    expect(card.textContent).toContain('sem tarefas')
+    expect(tasksToggle(card)).toBeUndefined()
+  })
+
+  it('C4: adicionar uma tarefa num programa recolhido abre a lista, com ela', async () => {
+    const host = await mount(await withTasks())
+    await show(host, 'Programas')
+
+    await addTask(host, 'Dailly v1', 'LAB-1')
+
+    const card = programCard(host, 'Dailly v1')
+    expect(tasksToggle(card)?.textContent?.trim()).toBe('Tarefas (3)')
+    expect(tasksToggle(card)?.getAttribute('aria-expanded')).toBe('true')
+    expect(listedKeys(card)).toEqual(['LAB-5', 'VDT-2', 'LAB-1'])
   })
 })
