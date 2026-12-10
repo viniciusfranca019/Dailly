@@ -1,8 +1,15 @@
 <script setup lang="ts">
 import type { TimeZone } from '@dailly/periods'
-import { FOCUS_LEVELS, InvalidWindowError, NameRequiredError, isFocusLevel, parseNewProgram } from '@dailly/tasks-core'
-import type { FocusLevel, ImagesPort, ProgramWithTasks, ProgramsPort } from '@shared'
-import { onMounted, ref } from 'vue'
+import {
+  FOCUS_LEVELS,
+  InvalidWindowError,
+  NameRequiredError,
+  isFocusLevel,
+  isProgramStatus,
+  parseNewProgram,
+} from '@dailly/tasks-core'
+import type { FocusLevel, ImagesPort, ProgramStatus, ProgramWithTasks, ProgramsPort } from '@shared'
+import { computed, onMounted, ref } from 'vue'
 import TaskComments, { type CommentsAccess } from '../detail/TaskComments.vue'
 import { shownWindow } from './window.js'
 
@@ -14,6 +21,9 @@ import { shownWindow } from './window.js'
  *
  * Each program's own comments (programa-comentarios) open under its card, in
  * the same list and editor as a task's: only the access changes.
+ *
+ * The done and canceled programs (programa-estado) sit at the end, in a group
+ * that starts collapsed, so the list shows what is being worked on.
  */
 const props = defineProps<{ programs: ProgramsPort; zone: TimeZone; images: ImagesPort }>()
 const emit = defineEmits<{ open: [task: { key: string; boardId: string }] }>()
@@ -27,6 +37,17 @@ const draft = ref({ name: '', objective: '', windowStart: '', windowEnd: '', exi
 const formError = ref<string | null>(null)
 const keys = ref<Record<string, string>>({})
 const refusals = ref<Record<string, string>>({})
+
+/** The active programs first, then the closed ones, each in the order of creation. */
+const active = computed(() => list.value.filter((program) => program.status === 'active'))
+const closed = computed(() => list.value.filter((program) => program.status !== 'active'))
+const groups = computed(() => [
+  { id: 'active', programs: active.value },
+  { id: 'closed', programs: closed.value },
+])
+const closedOpen = ref(false)
+
+const STATUS_LABELS: Record<ProgramStatus, string> = { active: 'ativo', done: 'concluído', canceled: 'cancelado' }
 
 const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? cause.message : fallback)
 
@@ -84,6 +105,17 @@ async function setFocus(program: ProgramWithTasks, value: string): Promise<void>
     refusals.value = { ...refusals.value, [program.id]: '' }
   } catch (cause) {
     refusals.value = { ...refusals.value, [program.id]: reason(cause, 'não consegui mudar o foco') }
+  }
+  await load()
+}
+
+async function setStatus(program: ProgramWithTasks, value: string): Promise<void> {
+  if (!isProgramStatus(value)) return
+  try {
+    const updated = await props.programs.setProgramStatus(program.id, value)
+    refusals.value = { ...refusals.value, [program.id]: updated ? '' : 'programa não encontrado' }
+  } catch (cause) {
+    refusals.value = { ...refusals.value, [program.id]: reason(cause, 'não consegui mudar o estado') }
   }
   await load()
 }
@@ -158,69 +190,103 @@ const FIELDS = [
     </div>
 
     <p v-if="!loading && list.length === 0 && !failed" class="text-sm text-[#747e8f]">Nenhum programa ainda</p>
+    <p v-else-if="list.length > 0 && active.length === 0" class="text-sm text-[#747e8f]">Nenhum programa ativo</p>
 
-    <article
-      v-for="program in list"
-      :key="program.id"
-      :aria-label="`Programa ${program.name}`"
-      class="flex flex-col gap-2 rounded-lg border border-[#1e2638] p-3"
-    >
-      <header class="flex items-center gap-3">
-        <h2 class="text-sm font-medium text-gray-100">{{ program.name }}</h2>
-        <select
-          :aria-label="`Foco de ${program.name}`"
-          :value="program.focus ?? ''"
-          class="ml-auto rounded-md border border-[#1e2638] bg-transparent px-1 py-0.5 text-xs text-gray-200"
-          @change="setFocus(program, ($event.target as HTMLSelectElement).value)"
-        >
-          <option value="" class="bg-[#0b101b]">fora de foco</option>
-          <option v-for="level in FOCUS_LEVELS" :key="level" :value="level" class="bg-[#0b101b]">{{ level }}</option>
-        </select>
-      </header>
-      <p v-if="program.objective" class="text-xs text-gray-300">{{ program.objective }}</p>
-      <p v-if="program.windowStart || program.windowEnd" class="text-xs text-[#747e8f]">
-        {{ shownWindow(program.windowStart, program.windowEnd) }}
-      </p>
-      <p v-if="program.exitWhen" class="text-xs text-[#747e8f]">sai quando: {{ program.exitWhen }}</p>
-
-      <p v-if="program.tasks.length === 0" class="text-xs text-[#747e8f]">sem tarefas</p>
-      <ul v-else class="flex flex-col gap-1 text-sm">
-        <li v-for="task in program.tasks" :key="task.key" class="flex items-center gap-2">
-          <button type="button" class="font-mono text-xs text-[#3b82f6] hover:underline" @click="emit('open', task)">
-            {{ task.key }}
-          </button>
-          <span class="text-gray-200">{{ task.title }}</span>
-          <span class="ml-auto text-xs text-[#747e8f]">{{ task.status }}</span>
-        </li>
-      </ul>
-
-      <form class="flex items-center gap-2" @submit.prevent="addTask(program)">
-        <input
-          v-model="keys[program.id]"
-          :aria-label="`Tarefa para ${program.name}`"
-          placeholder="LAB-5"
-          class="w-28 rounded-md border border-[#1e2638] bg-transparent px-2 py-0.5 text-xs text-gray-200 outline-none focus:border-[#3b82f6]"
-        />
-        <button type="submit" class="text-xs text-[#747e8f] hover:text-gray-200">Adicionar</button>
-      </form>
-      <p v-if="refusals[program.id]" role="alert" class="text-xs text-red-300">{{ refusals[program.id] }}</p>
-
+    <template v-for="group in groups" :key="group.id">
       <button
+        v-if="group.id === 'closed' && group.programs.length > 0"
         type="button"
-        :aria-label="`Comentários de ${program.name}`"
-        :aria-expanded="commentsOpen[program.id] ? 'true' : 'false'"
+        :aria-expanded="closedOpen ? 'true' : 'false'"
         class="self-start text-xs text-[#747e8f] hover:text-gray-200"
-        @click="commentsOpen = { ...commentsOpen, [program.id]: !commentsOpen[program.id] }"
+        @click="closedOpen = !closedOpen"
       >
-        Comentários
+        Concluídos e cancelados ({{ group.programs.length }})
       </button>
-      <TaskComments
-        v-if="commentsOpen[program.id]"
-        :access="commentsOf(program.id)"
-        :zone="zone"
-        :images="images"
-        @gone="commentsGone(program)"
-      />
-    </article>
+      <template v-if="group.id === 'active' || closedOpen">
+        <article
+          v-for="program in group.programs"
+          :key="program.id"
+          :aria-label="`Programa ${program.name}`"
+          class="flex flex-col gap-2 rounded-lg border border-[#1e2638] p-3"
+          :class="program.status === 'active' ? '' : 'opacity-70'"
+        >
+          <header class="flex items-center gap-3">
+            <h2 class="text-sm font-medium text-gray-100">{{ program.name }}</h2>
+            <span
+              v-if="program.status !== 'active'"
+              data-program-status
+              class="rounded-md border border-[#1e2638] px-1.5 py-0.5 text-[10px] text-[#747e8f]"
+            >
+              {{ STATUS_LABELS[program.status] }}
+            </span>
+            <select
+              :aria-label="`Estado de ${program.name}`"
+              :value="program.status"
+              class="ml-auto rounded-md border border-[#1e2638] bg-transparent px-1 py-0.5 text-xs text-gray-200"
+              @change="setStatus(program, ($event.target as HTMLSelectElement).value)"
+            >
+              <option v-for="(label, status) in STATUS_LABELS" :key="status" :value="status" class="bg-[#0b101b]">
+                {{ label }}
+              </option>
+            </select>
+            <select
+              :aria-label="`Foco de ${program.name}`"
+              :value="program.focus ?? ''"
+              :disabled="program.status !== 'active'"
+              :title="program.status === 'active' ? undefined : 'reabra o programa para pô-lo em foco'"
+              class="rounded-md border border-[#1e2638] bg-transparent px-1 py-0.5 text-xs text-gray-200 disabled:opacity-50"
+              @change="setFocus(program, ($event.target as HTMLSelectElement).value)"
+            >
+              <option value="" class="bg-[#0b101b]">fora de foco</option>
+              <option v-for="level in FOCUS_LEVELS" :key="level" :value="level" class="bg-[#0b101b]">{{ level }}</option>
+            </select>
+          </header>
+          <p v-if="program.objective" class="text-xs text-gray-300">{{ program.objective }}</p>
+          <p v-if="program.windowStart || program.windowEnd" class="text-xs text-[#747e8f]">
+            {{ shownWindow(program.windowStart, program.windowEnd) }}
+          </p>
+          <p v-if="program.exitWhen" class="text-xs text-[#747e8f]">sai quando: {{ program.exitWhen }}</p>
+
+          <p v-if="program.tasks.length === 0" class="text-xs text-[#747e8f]">sem tarefas</p>
+          <ul v-else class="flex flex-col gap-1 text-sm">
+            <li v-for="task in program.tasks" :key="task.key" class="flex items-center gap-2">
+              <button type="button" class="font-mono text-xs text-[#3b82f6] hover:underline" @click="emit('open', task)">
+                {{ task.key }}
+              </button>
+              <span class="text-gray-200">{{ task.title }}</span>
+              <span class="ml-auto text-xs text-[#747e8f]">{{ task.status }}</span>
+            </li>
+          </ul>
+
+          <form class="flex items-center gap-2" @submit.prevent="addTask(program)">
+            <input
+              v-model="keys[program.id]"
+              :aria-label="`Tarefa para ${program.name}`"
+              placeholder="LAB-5"
+              class="w-28 rounded-md border border-[#1e2638] bg-transparent px-2 py-0.5 text-xs text-gray-200 outline-none focus:border-[#3b82f6]"
+            />
+            <button type="submit" class="text-xs text-[#747e8f] hover:text-gray-200">Adicionar</button>
+          </form>
+          <p v-if="refusals[program.id]" role="alert" class="text-xs text-red-300">{{ refusals[program.id] }}</p>
+
+          <button
+            type="button"
+            :aria-label="`Comentários de ${program.name}`"
+            :aria-expanded="commentsOpen[program.id] ? 'true' : 'false'"
+            class="self-start text-xs text-[#747e8f] hover:text-gray-200"
+            @click="commentsOpen = { ...commentsOpen, [program.id]: !commentsOpen[program.id] }"
+          >
+            Comentários
+          </button>
+          <TaskComments
+            v-if="commentsOpen[program.id]"
+            :access="commentsOf(program.id)"
+            :zone="zone"
+            :images="images"
+            @gone="commentsGone(program)"
+          />
+        </article>
+      </template>
+    </template>
   </section>
 </template>
