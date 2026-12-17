@@ -1,4 +1,3 @@
-version: 0.1.37
+version: 0.1.38
 
-- Na visão Programas, a lista de tarefas de cada programa abre recolhida, atrás do botão "Tarefas (N)", que abre e fecha só aquele programa.
-- Pôr uma tarefa pelo campo do card abre a lista, para mostrar que ela entrou. Programa sem tarefa segue dizendo "sem tarefas".
+- No painel da tarefa, um corpo longo não é mais espremido para 10rem: ele ocupa a altura do próprio texto, o Salvar e os comentários vêm depois dele e o painel rola. Antes o texto vazava por cima deles.
