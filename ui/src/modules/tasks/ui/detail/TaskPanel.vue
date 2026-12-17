@@ -236,8 +236,13 @@ function onKeydown(event: KeyboardEvent): void {
       @pointerup="endResize"
       @pointercancel="endResize"
     />
-    <!-- The content scrolls inside; the edge stays put on the panel's border. -->
-    <div class="flex h-full flex-col gap-4 overflow-y-auto p-6">
+    <!--
+      The content scrolls inside; the edge stays put on the panel's border.
+      No child may shrink: a flex item is kept at its content's height only by
+      `min-height: auto`, and the body's `min-h-40` replaces that floor, so a
+      long body was squeezed to 10rem and painted over Salvar and the comments.
+    -->
+    <div class="flex h-full flex-col gap-4 overflow-y-auto p-6 [&>*]:shrink-0">
       <header class="flex items-center gap-2">
         <span class="font-mono text-xs text-[#747e8f]">{{ formatKey(task.keyPrefix, task.key) }}</span>
         <button type="button" class="ml-auto text-sm text-[#747e8f] hover:text-gray-100" @click="emit('close')">
