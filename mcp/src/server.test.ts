@@ -60,6 +60,7 @@ describe('C8: Requests não aparece', () => {
         'delete_comment',
         'list_programs',
         'set_program_status',
+        'set_program_labels',
         'list_program_comments',
         'add_program_comment',
         'delete_program_comment',
@@ -87,6 +88,7 @@ describe('C8: Requests não aparece', () => {
     expect(tools['create_task']?.destructiveHint).toBe(false)
     expect(tools['list_programs']?.readOnlyHint).toBe(true)
     expect(tools['set_program_status']?.destructiveHint).toBe(false)
+    expect(tools['set_program_labels']?.destructiveHint).toBe(false)
     expect(tools['list_program_comments']?.readOnlyHint).toBe(true)
     expect(tools['add_program_comment']?.destructiveHint).toBe(false)
     expect(tools['delete_program_comment']?.destructiveHint).toBe(true)

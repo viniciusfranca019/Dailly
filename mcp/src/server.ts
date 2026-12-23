@@ -28,7 +28,7 @@ export function createDaillyMcp({ apiUrl, fetch, timeoutMs, dailyLog }: DaillyMc
   const api = apiClient(apiUrl, fetch, timeoutMs)
   const labels = labelBook(api)
   registerTaskTools(server, api, labels)
-  registerProgramTools(server, api)
+  registerProgramTools(server, api, labels)
   registerDailyLogTools(server, api, labels, dailyLog)
   return server
 }
