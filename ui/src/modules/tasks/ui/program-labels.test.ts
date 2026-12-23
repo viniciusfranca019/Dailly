@@ -132,7 +132,7 @@ describe('C5: O que o MCP mudou aparece na tela', () => {
     await click(host, 'Programas')
 
     expect(chips(host, 'wilquer')).toEqual(['labs'])
-    expect(options(host)).toEqual(['labs'])
+    expect(options(host)).toEqual(['labs', 'sem label'])
   })
 })
 
@@ -163,7 +163,7 @@ describe('C2: O filtro mostra só os programas da label', () => {
 
   it('oferece só as labels que algum programa usa, e sem nenhuma não há filtro', async () => {
     const host = await mount(await world([LABS, LOOSE], { wilquer: ['labs'] }))
-    expect(options(host)).toEqual(['labs'])
+    expect(options(host)).toEqual(['labs', 'sem label'])
 
     await click(card(host, 'wilquer'), 'Tirar labs')
     expect(filter(host)).toBeNull()
@@ -242,7 +242,7 @@ describe('C4: Uma label apagada sai dos programas', () => {
     await click(host, 'Board')
     await click(host, 'Programas')
 
-    expect(options(host)).toEqual(['kon'])
+    expect(options(host)).toEqual(['kon', 'sem label'])
     expect(shown(host)).toEqual(['wilquer', 'infra', 'nelly', 'kdt'])
     expect(chips(host, 'wilquer')).toEqual([])
   })
@@ -271,5 +271,48 @@ describe('C4: Uma label apagada sai dos programas', () => {
 
     expect(chips(host, 'wilquer')).toEqual(['labs'])
     expect(card(host, 'wilquer').querySelector('[role="alert"]')).toBeNull()
+  })
+})
+
+describe('programa-sem-label: o filtro "sem label"', () => {
+  it('C1: mostra só os programas sem nenhuma label, nos ativos e nos fechados', async () => {
+    const host = await mount(await world([LABS], { wilquer: ['labs'], infra: ['labs'] }, ['kdt', 'infra']))
+
+    await click(filter(host)!, 'sem label')
+
+    expect(shown(host)).toEqual(['nelly'])
+    await click(host, 'Concluídos e cancelados (1)')
+    expect(shown(host)).toEqual(['nelly', 'kdt'])
+  })
+
+  it('C2: soma com as outras labels', async () => {
+    const host = await mount(await world([LABS, KON], { wilquer: ['labs'], infra: ['kon'] }))
+
+    await click(filter(host)!, 'labs')
+    await click(filter(host)!, 'sem label')
+
+    expect(shown(host)).toEqual(['wilquer', 'nelly', 'kdt'])
+  })
+
+  it('C3: some quando todo programa tem label', async () => {
+    const all = { wilquer: ['labs'], infra: ['labs'], nelly: ['labs'], kdt: ['labs'] }
+    const host = await mount(await world([LABS], all))
+
+    expect(options(host)).toEqual(['labs'])
+  })
+
+  it('C3: quando o último sem label recebe uma, o filtro desliga, e não religa sozinho', async () => {
+    const host = await mount(await world([LABS], { wilquer: ['labs'], infra: ['labs'], nelly: ['labs'] }))
+    await click(filter(host)!, 'sem label')
+    expect(shown(host)).toEqual(['kdt'])
+
+    type(host, 'kdt', 'labs')
+    await settle()
+    expect(options(host)).toEqual(['labs'])
+    expect(shown(host)).toHaveLength(4)
+
+    await click(card(host, 'kdt'), 'Tirar labs')
+    expect(shown(host)).toHaveLength(4)
+    expect(button(filter(host)!, 'sem label')?.getAttribute('aria-pressed')).toBe('false')
   })
 })

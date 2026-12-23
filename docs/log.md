@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-23
+* **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md): o filtro de Programas ganha o chip "sem label" (programa-sem-label).
 * **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md): o programa ganha as labels globais (migration 14, `PUT /programs/:id/labels`) e a visão Programas filtra por elas. [MCP do dailly](/features/mcp.md) ganha `set_program_labels`. [Módulos](/conventions/modules.md) registra o 14 do tasks (programa-labels).
 
 ## 2026-12-10

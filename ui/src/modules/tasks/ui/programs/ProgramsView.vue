@@ -56,16 +56,24 @@ const formError = ref<string | null>(null)
 const keys = ref<Record<string, string>>({})
 const refusals = ref<Record<string, string>>({})
 
-/** Only the labels some program carries: the rest are of tasks and day logs, and would filter to nothing. */
-const filterOptions = computed(() =>
-  props.labels.filter((label) => list.value.some((program) => program.labelIds.includes(label.id))),
-)
+/** The filter's own chip for the programs with no label (programa-sem-label); no label has this id, a UUID. */
+const NO_LABEL: Label = { id: 'no-label', name: 'sem label', color: 'gray' }
+const passes = (program: ProgramWithTasks, id: string) =>
+  id === NO_LABEL.id ? program.labelIds.length === 0 : program.labelIds.includes(id)
+/**
+ * Only the labels some program carries: the rest are of tasks and day logs, and
+ * would filter to nothing. "sem label" needs a labeled program too, or it would cut nothing.
+ */
+const isOffered = (id: string) =>
+  list.value.some((program) => passes(program, id)) &&
+  (id !== NO_LABEL.id || list.value.some((program) => program.labelIds.length > 0))
+const filterOptions = computed(() => [...props.labels, NO_LABEL].filter((label) => isOffered(label.id)))
 /** Only what has a chip cuts: with the labels unread, nothing on the screen could turn it off. */
 const filterOn = computed(() => filterLabels.value.filter((id) => filterOptions.value.some((label) => label.id === id)))
 const shown = computed(() =>
   filterOn.value.length === 0
     ? list.value
-    : list.value.filter((program) => program.labelIds.some((id) => filterOn.value.includes(id))),
+    : list.value.filter((program) => filterOn.value.some((id) => passes(program, id))),
 )
 function toggleFilter(id: string): void {
   filterLabels.value = filterOn.value.includes(id) ? filterOn.value.filter((on) => on !== id) : [...filterOn.value, id]
@@ -88,7 +96,7 @@ async function load(): Promise<void> {
   try {
     list.value = await props.programs.programs()
     // A label off its last program, or deleted, is turned off for good: back on a program, it comes unpressed.
-    filterLabels.value = filterLabels.value.filter((id) => list.value.some((program) => program.labelIds.includes(id)))
+    filterLabels.value = filterLabels.value.filter(isOffered)
     failed.value = null
   } catch (cause) {
     failed.value = reason(cause, 'não consegui ler os programas')

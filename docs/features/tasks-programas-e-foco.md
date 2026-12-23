@@ -32,7 +32,8 @@ generated: { by: regulus/claude-opus-5-6, at: 2026-12-23T14:20:00-03:00 }
   já existe ou cria a que falta, e o × tira. Cada mudança é gravada na hora.
 - No topo de Programas, as labels que algum programa usa viram o **filtro**: ligar uma
   mostra só os programas com ela, ligar outra soma (OU), e com nenhuma ligada aparecem
-  todos. O corte vale para os ativos e para o grupo "Concluídos e cancelados (N)", que
+  todos. O chip **sem label** mostra os que não têm nenhuma e soma com os outros; ele só
+  aparece quando há programas com e sem label. O corte vale para os ativos e para o grupo "Concluídos e cancelados (N)", que
   conta só os que passam. "Limpar filtro" desliga. Se só os fechados passam, a página
   diz "nenhum programa ativo com esse filtro".
 - **Comentários** em cada programa abre os comentários do próprio programa, do mais
@@ -128,7 +129,8 @@ programa e de foco em 0.1.31 (#68). Os comentários do programa e os programas n
 programa (concluído, cancelado, reaberto) na API e no MCP em 0.1.35, e o grupo recolhido
 da visão Programas em 0.1.36, numa pilha de dois PRs sem card (programa-estado). A lista
 de tarefas recolhida em 0.1.37, sem card (programa-tarefas-toggle). As labels do programa
-e o filtro da visão Programas em 0.1.39, sem card (programa-labels).
+e o filtro da visão Programas em 0.1.39, sem card (programa-labels), e o chip "sem label"
+em 0.1.40 (programa-sem-label).
 
 # Limites
 
