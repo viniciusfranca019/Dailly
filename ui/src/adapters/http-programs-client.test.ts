@@ -12,6 +12,7 @@ const program = {
   exitWhen: 'os cards em Done',
   focus: null,
   status: 'active',
+  labelIds: ['labs'],
 }
 const withTasks = { ...program, tasks: [{ key: 'LAB-5', title: 'markdown', status: 'To Do', boardId: 'labs' }] }
 
@@ -33,7 +34,7 @@ describe('httpProgramsClient (LAB-9)', () => {
   it('creates a program with a POST of its fields', async () => {
     const seen: { url?: string; init?: RequestInit } = {}
     const client = httpProgramsClient({ config, fetch: answering(201, program, seen) })
-    const { id: _id, focus: _focus, status: _status, ...input } = program
+    const { id: _id, focus: _focus, status: _status, labelIds: _labelIds, ...input } = program
     expect(await client.createProgram(input)).toEqual(program)
     expect(seen.init?.method).toBe('POST')
     expect(JSON.parse(String(seen.init?.body))).toEqual(input)
@@ -103,6 +104,20 @@ describe('httpProgramsClient (LAB-9)', () => {
     )
     await expect(
       httpProgramsClient({ config, fetch: answering(200, [{ ...withTasks, status: 'archived' }]) }).programs(),
+    ).rejects.toThrow('num formato que não reconheço')
+  })
+
+  it('sets the labels with a PUT under the program id, null when it is gone, and throws the refusal (programa-labels)', async () => {
+    const seen: { url?: string; init?: RequestInit } = {}
+    expect(await httpProgramsClient({ config, fetch: answering(200, program, seen) }).setProgramLabels('p1', ['labs'])).toEqual(program)
+    expect(seen.url).toBe('/api/programs/p1/labels')
+    expect(seen.init?.method).toBe('PUT')
+    expect(JSON.parse(String(seen.init?.body))).toEqual({ labelIds: ['labs'] })
+    expect(
+      await httpProgramsClient({ config, fetch: answering(404, { error: 'programa não encontrado' }) }).setProgramLabels('x', []),
+    ).toBeNull()
+    await expect(
+      httpProgramsClient({ config, fetch: answering(200, [{ ...withTasks, labelIds: [1] }]) }).programs(),
     ).rejects.toThrow('num formato que não reconheço')
   })
 

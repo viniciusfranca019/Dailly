@@ -4,8 +4,8 @@ import type { Migration } from '../../shell/module.js'
  * The Tasks slice of the `user_version`: 5 after Entries' 4 (the `kind` column
  * this facet hangs off), then 8 for the boards (F4, card #42), 9 for the
  * comments (F7, card #45), 10 for the statuses of each board (F5, card #43),
- * 11 for programs and focus (LAB-9), 12 for the comments of a program and 13
- * for the status of a program.
+ * 11 for programs and focus (LAB-9), 12 for the comments of a program, 13 for
+ * the status of a program and 14 for its labels.
  *
  * - `task_statuses` is seeded with the five fixed statuses of the v1; the
  *   category has a CHECK because rules read it, never the name (RN2). The
@@ -248,6 +248,20 @@ export const TASKS_MIGRATIONS: readonly Migration[] = [
     up: `
       ALTER TABLE task_programs ADD COLUMN status TEXT NOT NULL DEFAULT 'active'
         CHECK (status IN ('active', 'done', 'canceled'));
+    `,
+  },
+  {
+    // programa-labels: the global labels a program carries (RN13). A program is
+    // not an Entry, so `entry_labels` cannot hold them. Additive; a label or a
+    // program deleted takes its rows with it.
+    version: 14,
+    up: `
+      CREATE TABLE task_program_labels (
+        program_id TEXT NOT NULL REFERENCES task_programs(id) ON DELETE CASCADE,
+        label_id   TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
+        PRIMARY KEY (program_id, label_id)
+      );
+      CREATE INDEX idx_task_program_labels_label ON task_program_labels(label_id);
     `,
   },
 ]

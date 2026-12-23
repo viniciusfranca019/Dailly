@@ -4,7 +4,7 @@ title: Módulos
 description: Como um módulo de produto novo entra no dailly, na ui/, no server/ e em packages/, e o que os testes de arquitetura cobram dele.
 tags: [arquitetura, modulos, ui, server]
 status: stable
-generated: { by: regulus/claude-opus-5-5, at: 2026-11-02T20:10:00-03:00 }
+generated: { by: regulus/claude-opus-5-6, at: 2026-12-23T14:20:00-03:00 }
 ---
 
 # Regra
@@ -116,7 +116,7 @@ server/src/modules/<id>/
 - **Migrations numa sequência global** de `PRAGMA user_version`: o módulo
   escolhe os números das suas fatias, e o `collectMigrations` recusa colisão no
   boot nomeando os dois módulos. Hoje entries é `1` e `4`, requests é `2`, o cofre é
-  `3` e o tasks é `5`, `8`, `9`, `10`, `11`, `12` e `13`; o módulo novo pega o próximo livre. Uma migration já entregue nunca muda:
+  `3` e o tasks é `5`, `8`, `9`, `10`, `11`, `12`, `13` e `14`; o módulo novo pega o próximo livre. Uma migration já entregue nunca muda:
   uma correção é uma migration nova.
 - **Os testes de rota moram na raiz de `server/src`** (`requests.test.ts`,
   `cofre.test.ts`), não dentro de `modules/`: a regra de arquitetura recusa teste

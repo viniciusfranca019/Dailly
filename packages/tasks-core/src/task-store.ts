@@ -143,6 +143,12 @@ export interface TaskStore {
    * of focus. `null` when no program has that id.
    */
   setProgramStatus(programId: string, status: ProgramStatus): Promise<Program | null>
+  /**
+   * Replace the labels a program carries (programa-labels), repeated ids
+   * counted once. `null` when no program has that id. Throws
+   * `InvalidLabelError` for a label that does not exist; nothing changes then.
+   */
+  setProgramLabels(programId: string, labelIds: readonly string[]): Promise<Program | null>
   /** Each level's programs and tasks, in the order they were put there. */
   focus(): Promise<FocusBoard>
   /**

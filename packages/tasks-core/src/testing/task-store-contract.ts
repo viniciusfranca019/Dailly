@@ -920,4 +920,36 @@ export function taskStoreContract(
       expect(await store.programComments(dailly.id)).toEqual([ofProgram])
     })
   })
+
+  describe(`${label} — labels em programa (programa-labels)`, () => {
+    const NEW = { objective: '', windowStart: null, windowEnd: null, exitWhen: '' }
+
+    it('C1: um programa nasce sem label, recebe várias e perde uma, e a lista lê de volta', async () => {
+      const store = make(['labs', 'kon'])
+      const wilquer = await store.createProgram({ name: 'wilquer', ...NEW })
+      await store.createProgram({ name: 'nelly', ...NEW })
+      expect(wilquer.labelIds).toEqual([])
+
+      expect((await store.setProgramLabels(wilquer.id, ['labs', 'kon', 'labs']))?.labelIds).toEqual(['kon', 'labs'])
+      expect((await store.programs()).map((program) => program.labelIds)).toEqual([['kon', 'labs'], []])
+
+      expect((await store.setProgramLabels(wilquer.id, ['labs']))?.labelIds).toEqual(['labs'])
+      expect((await store.setProgramStatus(wilquer.id, 'done'))?.labelIds).toEqual(['labs'])
+      expect((await store.setProgramLabels(wilquer.id, []))?.labelIds).toEqual([])
+    })
+
+    it('C3: uma label que não existe é recusada, e o programa fica com as que tinha', async () => {
+      const store = make(['labs'])
+      const wilquer = await store.createProgram({ name: 'wilquer', ...NEW })
+      await store.setProgramLabels(wilquer.id, ['labs'])
+
+      await expect(store.setProgramLabels(wilquer.id, ['labs', 'nao-existe'])).rejects.toThrow(InvalidLabelError)
+
+      expect((await store.programs())[0]?.labelIds).toEqual(['labs'])
+    })
+
+    it('um programa que não existe é null', async () => {
+      expect(await make(['labs']).setProgramLabels('nope', ['labs'])).toBeNull()
+    })
+  })
 }

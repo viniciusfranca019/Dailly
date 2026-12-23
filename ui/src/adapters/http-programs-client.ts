@@ -24,6 +24,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 const isText = (value: unknown): value is string => typeof value === 'string'
 const isTextOrNull = (value: unknown): value is string | null => value === null || typeof value === 'string'
+const isTextList = (value: unknown): value is string[] => Array.isArray(value) && value.every(isText)
 
 const wrongShape = (what: string) => new ApiError(200, `a API respondeu ${what} num formato que não reconheço`)
 
@@ -37,7 +38,8 @@ const parseProgram = (value: unknown): Program => {
     !isTextOrNull(value['windowEnd']) ||
     !isText(value['exitWhen']) ||
     !(value['focus'] === null || isFocusLevel(value['focus'])) ||
-    !isProgramStatus(value['status'])
+    !isProgramStatus(value['status']) ||
+    !isTextList(value['labelIds'])
   ) {
     throw wrongShape('um programa')
   }
@@ -50,6 +52,7 @@ const parseProgram = (value: unknown): Program => {
     exitWhen: value['exitWhen'],
     focus: value['focus'],
     status: value['status'],
+    labelIds: value['labelIds'],
   }
 }
 
@@ -135,6 +138,15 @@ export function httpProgramsClient(deps: HttpProgramsClientDeps): ProgramsPort {
         async () =>
           parseProgram(
             await call(`/programs/${encodeURIComponent(programId)}`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+          ),
+        null,
+      )
+    },
+    async setProgramLabels(programId, labelIds) {
+      return orGone(
+        async () =>
+          parseProgram(
+            await call(`/programs/${encodeURIComponent(programId)}/labels`, { method: 'PUT', body: JSON.stringify({ labelIds }) }),
           ),
         null,
       )

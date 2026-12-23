@@ -188,8 +188,11 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     exit_when: string
     focus: FocusLevel | null
     status: ProgramStatus
+    /** `group_concat` of the program's labels, or `null` with none. */
+    label_ids: string | null
   }
-  const SELECT_PROGRAM = `SELECT p.id, p.name, p.objective, p.window_start, p.window_end, p.exit_when, p.status, f.level AS focus
+  const SELECT_PROGRAM = `SELECT p.id, p.name, p.objective, p.window_start, p.window_end, p.exit_when, p.status, f.level AS focus,
+         (SELECT group_concat(label_id) FROM task_program_labels WHERE program_id = p.id) AS label_ids
     FROM task_programs p LEFT JOIN task_focus f ON f.program_id = p.id`
   const toProgram = (row: ProgramRow): Program => ({
     id: row.id,
@@ -200,6 +203,7 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     exitWhen: row.exit_when,
     focus: row.focus,
     status: row.status,
+    labelIds: row.label_ids === null ? [] : row.label_ids.split(',').sort(),
   })
   const findProgram = (id: string) => db.prepare(`${SELECT_PROGRAM} WHERE p.id = ?`).get(id) as ProgramRow | undefined
   const keyTextOf = (entryId: string) => {
@@ -286,6 +290,15 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     if (!programExists(programId)) return null
     db.prepare('UPDATE task_programs SET status = ? WHERE id = ?').run(status, programId)
     if (status !== 'active') db.prepare('DELETE FROM task_focus WHERE program_id = ?').run(programId)
+    return toProgram(findProgram(programId)!)
+  })
+
+  const setProgramLabels = db.transaction((programId: string, labelIds: readonly string[]): Program | null => {
+    if (!programExists(programId)) return null
+    if (!labelsExist(db, labelIds)) throw new InvalidLabelError()
+    db.prepare('DELETE FROM task_program_labels WHERE program_id = ?').run(programId)
+    const tag = db.prepare('INSERT INTO task_program_labels (program_id, label_id) VALUES (?, ?)')
+    for (const labelId of new Set(labelIds)) tag.run(programId, labelId)
     return toProgram(findProgram(programId)!)
   })
 
@@ -587,7 +600,7 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
     },
 
     async createProgram(input) {
-      const program: Program = { id: newId(), ...input, focus: null, status: 'active' }
+      const program: Program = { id: newId(), ...input, focus: null, status: 'active', labelIds: [] }
       db.prepare(
         `INSERT INTO task_programs (id, name, objective, window_start, window_end, exit_when, created_order)
          VALUES (?, ?, ?, ?, ?, ?, ?)`,
@@ -616,6 +629,10 @@ export function sqliteTaskStore({ db, newId, now }: SqliteTaskStoreDeps): TaskSt
 
     async setProgramStatus(programId, status) {
       return setProgramStatus(programId, status)
+    },
+
+    async setProgramLabels(programId, labelIds) {
+      return setProgramLabels(programId, labelIds)
     },
 
     async focus() {

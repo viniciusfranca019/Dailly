@@ -118,7 +118,12 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
   }
   const levelOf = (kind: 'program' | 'task', id: string) =>
     focusItems.find((item) => item.kind === kind && item.id === id)?.level ?? null
-  const withFocus = (program: Program): Program => ({ ...program, focus: levelOf('program', program.id) })
+  /** With its focus, and without the labels deleted since, as `ON DELETE CASCADE`. */
+  const asRead = (program: Program): Program => ({
+    ...program,
+    focus: levelOf('program', program.id),
+    labelIds: program.labelIds.filter((id) => labels().includes(id)),
+  })
   const keyText = (task: Task) => `${task.keyPrefix}-${task.key}`
   const programTasks = (programId: string): ProgramTask[] =>
     [...members.entries()]
@@ -130,7 +135,7 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
         const status = statuses.find((candidate) => candidate.id === task.statusId)
         return [{ key: keyText(task), title: task.title, status: status?.name ?? '', boardId: task.boardId }]
       })
-  const programWithTasks = (program: Program): ProgramWithTasks => ({ ...withFocus(program), tasks: programTasks(program.id) })
+  const programWithTasks = (program: Program): ProgramWithTasks => ({ ...asRead(program), tasks: programTasks(program.id) })
 
   return {
     async boards() {
@@ -369,7 +374,7 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
     },
 
     async createProgram(input) {
-      const program: Program = { id: newId(), ...input, focus: null, status: 'active' }
+      const program: Program = { id: newId(), ...input, focus: null, status: 'active', labelIds: [] }
       programs.push(program)
       return program
     },
@@ -396,7 +401,7 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
       if (!task) return null
       const member = members.get(task.id)
       const program = member ? programs.find((candidate) => candidate.id === member.programId) : undefined
-      return { program: program ? withFocus(program) : null }
+      return { program: program ? asRead(program) : null }
     },
 
     async setProgramStatus(programId, status) {
@@ -405,7 +410,16 @@ export function inMemoryTaskStore({ newId, now, labels = () => [] }: InMemoryTas
       const updated: Program = { ...program, status }
       programs = programs.map((candidate) => (candidate.id === programId ? updated : candidate))
       if (status !== 'active') dropFocus('program', programId)
-      return withFocus(updated)
+      return asRead(updated)
+    },
+
+    async setProgramLabels(programId, labelIds) {
+      const program = programs.find((candidate) => candidate.id === programId)
+      if (!program) return null
+      if (!labelIds.every((id) => labels().includes(id))) throw new InvalidLabelError()
+      const updated: Program = { ...program, labelIds: [...new Set(labelIds)].sort() }
+      programs = programs.map((candidate) => (candidate.id === programId ? updated : candidate))
+      return asRead(updated)
     },
 
     async focus() {

@@ -1,3 +1,5 @@
-version: 0.1.38
+version: 0.1.39
 
-- No painel da tarefa, um corpo longo não é mais espremido para 10rem: ele ocupa a altura do próprio texto, o Salvar e os comentários vêm depois dele e o painel rola. Antes o texto vazava por cima deles.
+- Cada programa do Tasks tem labels, as mesmas das tarefas e do Daily Log: ponha ou crie uma pelo campo "+ label" do card, e tire no ×.
+- A visão Programas filtra por label, nos ativos e nos concluídos e cancelados.
+- No MCP, `set_program_labels` define as labels de um programa pelo nome, e `list_programs` as mostra.

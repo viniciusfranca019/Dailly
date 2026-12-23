@@ -1,6 +1,7 @@
 import { afterAll, describe, expect, it } from 'vitest'
 import { createServer, type RunningServer } from '../server/src/index.js'
 import { httpEntryRepository } from '../ui/src/adapters/http-entry-repository.js'
+import { httpLabelsClient } from '../ui/src/adapters/http-labels-client.js'
 import { httpProgramsClient } from '../ui/src/adapters/http-programs-client.js'
 
 /**
@@ -17,7 +18,7 @@ async function overTheWire() {
   const server = await createServer({ databaseFile: ':memory:' })
   running.push(server)
   const config = { baseUrl: server.url }
-  return { programs: httpProgramsClient({ config }), entries: httpEntryRepository({ config }) }
+  return { programs: httpProgramsClient({ config }), entries: httpEntryRepository({ config }), labels: httpLabelsClient({ config }) }
 }
 
 describe('Programs, end to end', () => {
@@ -57,5 +58,22 @@ describe('Programs, end to end — estado (programa-estado)', () => {
     expect((await programs.programs())[0]?.status).toBe('done')
     await expect(programs.setFocus({ program: dailly.id }, 'P0')).rejects.toThrow('reabra o programa para pô-lo em foco')
     expect(await programs.setProgramStatus('nope', 'done')).toBeNull()
+  })
+})
+
+describe('Programs, end to end — labels (programa-labels)', () => {
+  it('C1, C3, C4: a label travels to the program, an unknown one is refused in the API words, and a deleted one leaves it', async () => {
+    const { programs, labels } = await overTheWire()
+    const wilquer = await programs.createProgram({ name: 'wilquer', objective: '', windowStart: null, windowEnd: null, exitWhen: '' })
+    expect(wilquer.labelIds).toEqual([])
+    const labs = await labels.create({ name: 'labs', color: 'blue' })
+
+    expect((await programs.setProgramLabels(wilquer.id, [labs.id]))?.labelIds).toEqual([labs.id])
+    await expect(programs.setProgramLabels(wilquer.id, ['nope'])).rejects.toThrow('contém uma label que não existe')
+    expect((await programs.programs())[0]?.labelIds).toEqual([labs.id])
+
+    await labels.delete(labs.id)
+    expect((await programs.programs())[0]).toMatchObject({ id: wilquer.id, labelIds: [] })
+    expect(await programs.setProgramLabels('nope', [])).toBeNull()
   })
 })

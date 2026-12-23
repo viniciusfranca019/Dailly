@@ -5,7 +5,7 @@ description: Um servidor MCP por stdio para o Claude Code operar o dailly pela A
 tags: [mcp, tasks, harness, claude-code]
 status: stable
 since: 0.1.23
-generated: { by: regulus/claude-opus-5-5, at: 2026-11-09T15:30:00-03:00 }
+generated: { by: regulus/claude-opus-5-6, at: 2026-12-23T14:20:00-03:00 }
 ---
 
 # O que faz
@@ -22,7 +22,9 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-09T15:30:00-03:00 }
   "sai quando", foco e as tarefas) e os comentários do próprio programa,
   `list_program_comments`, `add_program_comment` e `delete_program_comment`, pelo id que
   `list_programs` dá. `set_program_status` conclui (`done`), cancela (`canceled`) ou
-  reabre (`active`) o programa (programa-estado), e `list_programs` traz o estado. É por elas que a próxima sessão de um programa lê o que foi
+  reabre (`active`) o programa (programa-estado), e `list_programs` traz o estado.
+  `set_program_labels` define as labels do programa pelo nome, a lista toda
+  (programa-labels), e `list_programs` as traz pelo nome. É por elas que a próxima sessão de um programa lê o que foi
   comentado nele ([Tasks, programas e foco](/features/tasks-programas-e-foco.md)).
 - Tools do Daily Log (card #58):
   - **ler:** `list_entries` (um período de dias, por padrão hoje, com filtro por labels e

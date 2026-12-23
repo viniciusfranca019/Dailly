@@ -193,3 +193,54 @@ describe('PATCH /programs/:id (programa-estado)', () => {
     expect((await send('PUT', '/focus', { program: dailly.id, level: 'P1' })).statusCode).toBe(204)
   })
 })
+
+describe('PUT /programs/:id/labels (programa-labels)', () => {
+  const label = async (name: string) => (await send('POST', '/labels', { name, color: 'blue' })).json().id as string
+  const labelIds = async () => (await send('GET', '/programs')).json()[0].labelIds
+
+  it('C1: replaces the labels, answers the program, and the list reads them back', async () => {
+    const { dailly } = await world()
+    const labs = await label('labs')
+    const kon = await label('kon')
+
+    const response = await send('PUT', `/programs/${dailly.id}/labels`, { labelIds: [labs, kon] })
+
+    expect(response.statusCode).toBe(200)
+    expect(response.json().labelIds).toEqual([labs, kon].sort())
+    await send('PUT', `/programs/${dailly.id}/labels`, { labelIds: [labs] })
+    expect(await labelIds()).toEqual([labs])
+  })
+
+  it('C3: a label that does not exist is 400 on labelIds, and the program keeps the ones it had', async () => {
+    const { dailly } = await world()
+    const labs = await label('labs')
+    await send('PUT', `/programs/${dailly.id}/labels`, { labelIds: [labs] })
+
+    const response = await send('PUT', `/programs/${dailly.id}/labels`, { labelIds: [labs, 'nope'] })
+
+    expect(response.statusCode).toBe(400)
+    expect(response.json()).toEqual({ errors: [{ field: 'labelIds', message: 'contém uma label que não existe' }] })
+    expect(await labelIds()).toEqual([labs])
+  })
+
+  it('C4: deleting the label takes it off the program, which stays', async () => {
+    const { dailly } = await world()
+    const labs = await label('labs')
+    await send('PUT', `/programs/${dailly.id}/labels`, { labelIds: [labs] })
+
+    expect((await app.inject({ method: 'DELETE', url: `/labels/${labs}` })).statusCode).toBe(204)
+
+    expect((await send('GET', '/programs')).json()).toEqual([expect.objectContaining({ id: dailly.id, labelIds: [] })])
+  })
+
+  it('a body that is not a list of ids is 400, and a gone program is 404', async () => {
+    const { dailly } = await world()
+
+    for (const body of [{}, { labelIds: 'labs' }, { labelIds: [1] }, []]) {
+      expect((await send('PUT', `/programs/${dailly.id}/labels`, body)).statusCode).toBe(400)
+    }
+    const gone = await send('PUT', '/programs/nope/labels', { labelIds: [] })
+    expect(gone.statusCode).toBe(404)
+    expect(gone.json()).toEqual({ error: 'programa não encontrado' })
+  })
+})

@@ -89,3 +89,26 @@ describe('programa-estado C5: o estado do programa pelo MCP', () => {
     expect((await mcp.call('set_program_status', { program: 'nope', status: 'done' })).error).toContain('programa não encontrado')
   })
 })
+
+describe('programa-labels C5: as labels do programa pelo MCP', () => {
+  it('set_program_labels define as labels pelo nome, e list_programs as traz pelo nome', async () => {
+    const { mcp, dailly } = await harness()
+    await mcp.call('create_label', { name: 'labs' })
+    await mcp.call('create_label', { name: 'kon' })
+    expect((await mcp.call('list_programs')).ok).toEqual([expect.objectContaining({ id: dailly, labels: [] })])
+
+    const both = (await mcp.call('set_program_labels', { program: dailly, labels: ['LABS', 'kon'] })).ok as { labels: string[] }
+    expect([...both.labels].sort()).toEqual(['kon', 'labs'])
+
+    await mcp.call('set_program_labels', { program: dailly, labels: ['labs'] })
+    expect((await mcp.call('list_programs')).ok).toEqual([expect.objectContaining({ id: dailly, labels: ['labs'] })])
+    expect((await mcp.call('set_program_status', { program: dailly, status: 'done' })).ok).toMatchObject({ labels: ['labs'] })
+  })
+
+  it('uma label que não existe é recusada pelo nome, e um programa que não existe também', async () => {
+    const { mcp, dailly } = await harness()
+
+    expect((await mcp.call('set_program_labels', { program: dailly, labels: ['nada'] })).error).toContain('não existe a label "nada"')
+    expect((await mcp.call('set_program_labels', { program: 'nope', labels: [] })).error).toContain('programa não encontrado')
+  })
+})
