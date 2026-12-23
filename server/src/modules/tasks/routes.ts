@@ -439,6 +439,24 @@ export function registerTaskRoutes(app: FastifyInstance, store: TaskStore): void
     return program
   })
 
+  // programa-labels: the global labels on a program, the whole set replaced.
+  app.put('/programs/:id/labels', async (request, reply) => {
+    const labelIds = isRecord(request.body) ? request.body.labelIds : undefined
+    if (!isIdList(labelIds)) {
+      return reply.code(400).send({ errors: [{ field: 'labelIds', message: 'deve ser uma lista de ids' }] })
+    }
+    try {
+      const program = await store.setProgramLabels((request.params as { id: string }).id, labelIds)
+      if (!program) return reply.code(404).send(PROGRAM_NOT_FOUND)
+      return program
+    } catch (error) {
+      if (error instanceof InvalidLabelError) {
+        return reply.code(400).send({ errors: [{ field: 'labelIds', message: error.message }] })
+      }
+      throw error
+    }
+  })
+
   // programa-comentarios: a program's own comments, the routes of a task's
   // (card #45) with the program's id in place of the key.
   app.get('/programs/:id/comments', async (request, reply) => {

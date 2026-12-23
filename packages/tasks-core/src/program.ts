@@ -40,6 +40,8 @@ export interface Program {
   /** The program's own level, or null when it is out of focus. */
   readonly focus: FocusLevel | null
   readonly status: ProgramStatus
+  /** The global labels on the program, the same as the tasks' (RN13), sorted by id (programa-labels). */
+  readonly labelIds: readonly string[]
 }
 
 export interface NewProgram {
