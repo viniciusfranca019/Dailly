@@ -618,6 +618,7 @@ async function drop(statusId: string, beforeKey: number | null): Promise<void> {
         :labels="labels"
         :choose-label="chooseLabel"
         @open="openFromProgram"
+        @labels-refused="loadLabels"
       />
       <FocusView v-else-if="view === 'focus'" :programs="deps.programs" />
       <p v-else-if="read.state === 'loading'" class="text-sm text-[#747e8f]">Carregando as tarefas…</p>

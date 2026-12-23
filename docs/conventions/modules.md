@@ -4,7 +4,7 @@ title: Módulos
 description: Como um módulo de produto novo entra no dailly, na ui/, no server/ e em packages/, e o que os testes de arquitetura cobram dele.
 tags: [arquitetura, modulos, ui, server]
 status: stable
-generated: { by: regulus/claude-opus-5-5, at: 2026-11-02T20:10:00-03:00 }
+generated: { by: regulus/claude-opus-5-6, at: 2026-12-23T14:20:00-03:00 }
 ---
 
 # Regra

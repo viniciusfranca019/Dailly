@@ -40,7 +40,11 @@ const props = defineProps<{
 }>()
 /** The labels toggled on in the filter, kept by the screen so they outlive a visit to the board. */
 const filterLabels = defineModel<readonly string[]>('filterLabels', { required: true })
-const emit = defineEmits<{ open: [task: { key: string; boardId: string }] }>()
+const emit = defineEmits<{
+  open: [task: { key: string; boardId: string }]
+  /** A label write was refused: the labels on the screen may be old (one deleted elsewhere). */
+  labelsRefused: []
+}>()
 
 const list = ref<readonly ProgramWithTasks[]>([])
 const failed = ref<string | null>(null)
@@ -56,7 +60,7 @@ const refusals = ref<Record<string, string>>({})
 const filterOptions = computed(() =>
   props.labels.filter((label) => list.value.some((program) => program.labelIds.includes(label.id))),
 )
-/** A label deleted, or off its last program, has no chip to turn it off, so it stops cutting. */
+/** Only what has a chip cuts: with the labels unread, nothing on the screen could turn it off. */
 const filterOn = computed(() => filterLabels.value.filter((id) => filterOptions.value.some((label) => label.id === id)))
 const shown = computed(() =>
   filterOn.value.length === 0
@@ -83,6 +87,8 @@ const reason = (cause: unknown, fallback: string) => (cause instanceof Error ? c
 async function load(): Promise<void> {
   try {
     list.value = await props.programs.programs()
+    // A label off its last program, or deleted, is turned off for good: back on a program, it comes unpressed.
+    filterLabels.value = filterLabels.value.filter((id) => list.value.some((program) => program.labelIds.includes(id)))
     failed.value = null
   } catch (cause) {
     failed.value = reason(cause, 'não consegui ler os programas')
@@ -172,6 +178,7 @@ function changeLabels(programId: string, change: (labelIds: readonly string[]) =
       refusals.value = { ...refusals.value, [programId]: updated ? '' : 'programa não encontrado' }
     } catch (cause) {
       refusals.value = { ...refusals.value, [programId]: reason(cause, 'não consegui mudar as labels') }
+      emit('labelsRefused')
     }
     await load()
   })

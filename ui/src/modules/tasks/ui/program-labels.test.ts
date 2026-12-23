@@ -169,6 +169,18 @@ describe('C2: O filtro mostra só os programas da label', () => {
     expect(filter(host)).toBeNull()
   })
 
+  it('a label que sai do último programa e volta aparece desligada', async () => {
+    const host = await mount(await world([LABS], { wilquer: ['labs'] }))
+    await click(filter(host)!, 'labs')
+    await click(card(host, 'wilquer'), 'Tirar labs')
+
+    type(host, 'nelly', 'labs')
+    await settle()
+
+    expect(shown(host)).toEqual(['wilquer', 'infra', 'nelly', 'kdt'])
+    expect(button(filter(host)!, 'labs')?.getAttribute('aria-pressed')).toBe('false')
+  })
+
   it('quando só os fechados têm a label, diz que nenhum ativo passa', async () => {
     const host = await mount(await world([LABS], { kdt: ['labs'] }, ['kdt']))
 
@@ -244,5 +256,20 @@ describe('C4: Uma label apagada sai dos programas', () => {
     await settle()
 
     expect(chips(host, 'wilquer')).toEqual(['kon'])
+  })
+
+  it('digitada de novo depois da recusa, é criada outra vez', async () => {
+    const seeded = await world([LABS])
+    const host = await mount(seeded)
+    await seeded.labels.delete('labs')
+    type(host, 'wilquer', 'labs')
+    await settle()
+    expect(chips(host, 'wilquer')).toEqual([])
+
+    type(host, 'wilquer', 'labs')
+    await settle()
+
+    expect(chips(host, 'wilquer')).toEqual(['labs'])
+    expect(card(host, 'wilquer').querySelector('[role="alert"]')).toBeNull()
   })
 })

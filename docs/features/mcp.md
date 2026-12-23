@@ -5,7 +5,7 @@ description: Um servidor MCP por stdio para o Claude Code operar o dailly pela A
 tags: [mcp, tasks, harness, claude-code]
 status: stable
 since: 0.1.23
-generated: { by: regulus/claude-opus-5-5, at: 2026-11-09T15:30:00-03:00 }
+generated: { by: regulus/claude-opus-5-6, at: 2026-12-23T14:20:00-03:00 }
 ---
 
 # O que faz

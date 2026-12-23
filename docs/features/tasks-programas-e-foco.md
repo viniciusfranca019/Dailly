@@ -5,7 +5,7 @@ description: Um programa junta tarefas de qualquer board sob um objetivo e uma j
 tags: [tasks, programa, foco, prioridade, comentários, labels, filtro, mcp]
 status: stable
 since: 0.1.30
-generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
+generated: { by: regulus/claude-opus-5-6, at: 2026-12-23T14:20:00-03:00 }
 ---
 
 # O que faz
