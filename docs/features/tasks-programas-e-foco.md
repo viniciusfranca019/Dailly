@@ -1,8 +1,8 @@
 ---
 type: Feature
 title: Tasks, programas e foco
-description: Um programa junta tarefas de qualquer board sob um objetivo e uma janela, e tem comentários próprios; o foco põe um programa ou uma tarefa avulsa em P0, P1 ou P2. Duas visões do Tasks, Programas e Foco, a linha do programa no painel da tarefa, e os programas no MCP.
-tags: [tasks, programa, foco, prioridade, comentários, mcp]
+description: Um programa junta tarefas de qualquer board sob um objetivo e uma janela, e tem comentários e labels próprios; o foco põe um programa ou uma tarefa avulsa em P0, P1 ou P2. Duas visões do Tasks, Programas e Foco, a linha do programa no painel da tarefa, e os programas no MCP.
+tags: [tasks, programa, foco, prioridade, comentários, labels, filtro, mcp]
 status: stable
 since: 0.1.30
 generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
@@ -28,6 +28,13 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
   abre e fecha só aquele programa (programa-tarefas-toggle). Programa sem tarefa diz
   "sem tarefas", sem botão. Pôr uma tarefa pelo campo do card abre a lista, para mostrar
   que ela entrou.
+- Cada programa tem **labels** (programa-labels): o campo "+ label" do card põe uma que
+  já existe ou cria a que falta, e o × tira. Cada mudança é gravada na hora.
+- No topo de Programas, as labels que algum programa usa viram o **filtro**: ligar uma
+  mostra só os programas com ela, ligar outra soma (OU), e com nenhuma ligada aparecem
+  todos. O corte vale para os ativos e para o grupo "Concluídos e cancelados (N)", que
+  conta só os que passam. "Limpar filtro" desliga. Se só os fechados passam, a página
+  diz "nenhum programa ativo com esse filtro".
 - **Comentários** em cada programa abre os comentários do próprio programa, do mais
   antigo ao mais novo, com a data e a hora no fuso, e o editor no fim: o mesmo do painel
   da tarefa ([Tasks, painel](/features/tasks-painel.md)). "Comentar" ou Ctrl+Enter envia;
@@ -51,6 +58,7 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
 | Data fora de AAAA-MM-DD | a data da janela é AAAA-MM-DD |
 | Tarefa que já está noutro programa | LAB-5 já está no programa Dailly v1 |
 | Tarefa de programa posta em foco | LAB-5 é do programa Dailly v1: ponha o programa em foco |
+| Label que não existe | contém uma label que não existe |
 | Programa concluído ou cancelado posto em foco | o programa Dailly v1 está fechado: reabra o programa para pô-lo em foco |
 
 # Regras
@@ -75,6 +83,15 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
   `GET /focus` e `PUT /focus {program | task, level}` (`level: null` tira do foco).
   Recusa de formato é 400 com o campo; tarefa noutro programa e tarefa de programa em
   foco são 409; programa ou tarefa que não existe é 404.
+- **A label do programa é a label global** (programa-labels, RN13 do
+  [PRD do Tasks](/prd/tasks.md)): a mesma lista das tarefas e do Daily Log, ligada ao
+  programa em `task_program_labels` (migration 14), porque o programa não é uma Entry.
+  Apagar a label a tira dos programas, e o programa continua. `PUT /programs/:id/labels
+  {labelIds}` troca o conjunto todo e responde o programa; label que não existe é 400 no
+  campo `labelIds` e nada muda, programa que não existe é 404.
+- O filtro de programas é da visão Programas: não corta o Board nem a Lista. Continua
+  ligado ao ir ao Board e voltar, e recarregar o desliga. Criar um programa limpa o
+  filtro, porque ele nasce sem label e sumiria.
 - **O comentário do programa é do programa** (programa-comentarios): mora em
   `task_program_comments` (migration 12), com o formato e a regra do corpo do comentário
   de tarefa, e vai junto com o programa. Não aparece nos comentários das tarefas dele nem
@@ -97,7 +114,7 @@ generated: { by: regulus/claude-opus-5-5, at: 2026-11-25T12:00:00-03:00 }
 
 - `packages/tasks-core/src/program.ts` (modelo e recusas) e o `TaskStore`, com a suíte de
   contrato
-- `server/src/modules/tasks/` (migrations 11, 12 e 13, store SQLite, rotas)
+- `server/src/modules/tasks/` (migrations 11 a 14, store SQLite, rotas)
 - `mcp/src/programs.ts` (as tools de programa)
 - `ui/src/modules/tasks/model/scope-filter.ts` (os cortes dos filtros, sem DOM)
 - `ui/src/modules/tasks/ui/programs/`, `ui/src/shared/programs.ts`,
@@ -110,14 +127,15 @@ programa e de foco em 0.1.31 (#68). Os comentários do programa e os programas n
 0.1.32, sem card (programa-comentarios, passo 18 do foco dailly-v1). O estado do
 programa (concluído, cancelado, reaberto) na API e no MCP em 0.1.35, e o grupo recolhido
 da visão Programas em 0.1.36, numa pilha de dois PRs sem card (programa-estado). A lista
-de tarefas recolhida em 0.1.37, sem card (programa-tarefas-toggle).
+de tarefas recolhida em 0.1.37, sem card (programa-tarefas-toggle). As labels do programa
+e o filtro da visão Programas em 0.1.39, sem card (programa-labels).
 
 # Limites
 
 - Fecha (concluído, cancelado) e reabre programa, mas não arquiva, e não tem resultado
   nem avaliação.
 - Não tira uma tarefa de um programa, e não tem programa dentro de programa.
-- No MCP, a leitura dos programas, o estado e os comentários deles: criar programa, pôr
+- No MCP, a leitura dos programas, o estado, as labels e os comentários deles: criar programa, pôr
   tarefa e foco ficam na tela.
 - Comentário de programa não tem resposta, menção nem edição, como o de tarefa.
 - Uma tarefa criada com o filtro de programa ou de foco ligado não entra no programa nem no

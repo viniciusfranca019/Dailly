@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-23
+* **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md): o programa ganha as labels globais (migration 14, `PUT /programs/:id/labels`) e a visão Programas filtra por elas. [MCP do dailly](/features/mcp.md) ganha `set_program_labels`. [Módulos](/conventions/modules.md) registra o 14 do tasks (programa-labels).
+
 ## 2026-12-10
 * **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md): a lista de tarefas de cada programa abre recolhida, com o botão "Tarefas (N)" (programa-tarefas-toggle).
 * **Update**: [Tasks, programas e foco](/features/tasks-programas-e-foco.md): na visão Programas, os concluídos e cancelados ficam no fim, num grupo recolhido, e cada card tem o seletor de estado (programa-estado, PR 2).
