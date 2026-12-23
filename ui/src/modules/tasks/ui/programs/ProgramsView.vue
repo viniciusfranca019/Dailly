@@ -8,7 +8,8 @@ import {
   isProgramStatus,
   parseNewProgram,
 } from '@dailly/tasks-core'
-import type { FocusLevel, ImagesPort, ProgramStatus, ProgramWithTasks, ProgramsPort } from '@shared'
+import { LabelFilter, LabelPicker } from '@capabilities/labels'
+import type { FocusLevel, ImagesPort, Label, ProgramStatus, ProgramWithTasks, ProgramsPort } from '@shared'
 import { computed, onMounted, ref } from 'vue'
 import TaskComments, { type CommentsAccess } from '../detail/TaskComments.vue'
 import { shownWindow } from './window.js'
@@ -24,8 +25,21 @@ import { shownWindow } from './window.js'
  *
  * The done and canceled programs (programa-estado) sit at the end, in a group
  * that starts collapsed, so the list shows what is being worked on.
+ *
+ * The global labels go on each card (programa-labels), and the ones some
+ * program carries are the filter above: OR between them, cutting both groups.
  */
-const props = defineProps<{ programs: ProgramsPort; zone: TimeZone; images: ImagesPort }>()
+const props = defineProps<{
+  programs: ProgramsPort
+  zone: TimeZone
+  images: ImagesPort
+  /** The global labels (RN13). */
+  labels: readonly Label[]
+  /** The id of the label with that name, the existing one or a new one; `null` for an empty name. */
+  chooseLabel: (name: string) => Promise<string | null>
+}>()
+/** The labels toggled on in the filter, kept by the screen so they outlive a visit to the board. */
+const filterLabels = defineModel<readonly string[]>('filterLabels', { required: true })
 const emit = defineEmits<{ open: [task: { key: string; boardId: string }] }>()
 
 const list = ref<readonly ProgramWithTasks[]>([])
@@ -38,9 +52,24 @@ const formError = ref<string | null>(null)
 const keys = ref<Record<string, string>>({})
 const refusals = ref<Record<string, string>>({})
 
+/** Only the labels some program carries: the rest are of tasks and day logs, and would filter to nothing. */
+const filterOptions = computed(() =>
+  props.labels.filter((label) => list.value.some((program) => program.labelIds.includes(label.id))),
+)
+/** A label deleted, or off its last program, has no chip to turn it off, so it stops cutting. */
+const filterOn = computed(() => filterLabels.value.filter((id) => filterOptions.value.some((label) => label.id === id)))
+const shown = computed(() =>
+  filterOn.value.length === 0
+    ? list.value
+    : list.value.filter((program) => program.labelIds.some((id) => filterOn.value.includes(id))),
+)
+function toggleFilter(id: string): void {
+  filterLabels.value = filterOn.value.includes(id) ? filterOn.value.filter((on) => on !== id) : [...filterOn.value, id]
+}
+
 /** The active programs first, then the closed ones, each in the order of creation. */
-const active = computed(() => list.value.filter((program) => program.status === 'active'))
-const closed = computed(() => list.value.filter((program) => program.status !== 'active'))
+const active = computed(() => shown.value.filter((program) => program.status === 'active'))
+const closed = computed(() => shown.value.filter((program) => program.status !== 'active'))
 const groups = computed(() => [
   { id: 'active', programs: active.value },
   { id: 'closed', programs: closed.value },
@@ -82,6 +111,8 @@ async function create(): Promise<void> {
   creating.value = false
   formError.value = null
   draft.value = { name: '', objective: '', windowStart: '', windowEnd: '', exitWhen: '' }
+  // Born with no label: a filter left on would hide what was just created.
+  filterLabels.value = []
   await load()
 }
 
@@ -125,6 +156,35 @@ async function setStatus(program: ProgramWithTasks, value: string): Promise<void
     refusals.value = { ...refusals.value, [program.id]: reason(cause, 'não consegui mudar o estado') }
   }
   await load()
+}
+
+/**
+ * One label write at a time, each over the labels read just before it: the
+ * write replaces the whole set, so two in a row over the same read would lose
+ * the first, and a label deleted elsewhere would have the set refused.
+ */
+let labelWrites: Promise<void> = Promise.resolve()
+function changeLabels(programId: string, change: (labelIds: readonly string[]) => Promise<readonly string[]>): void {
+  labelWrites = labelWrites.then(async () => {
+    try {
+      const fresh = (await props.programs.programs()).find((program) => program.id === programId)
+      const updated = fresh ? await props.programs.setProgramLabels(programId, await change(fresh.labelIds)) : null
+      refusals.value = { ...refusals.value, [programId]: updated ? '' : 'programa não encontrado' }
+    } catch (cause) {
+      refusals.value = { ...refusals.value, [programId]: reason(cause, 'não consegui mudar as labels') }
+    }
+    await load()
+  })
+}
+function addLabel(programId: string, name: string): void {
+  if (name.trim() === '') return
+  changeLabels(programId, async (labelIds) => {
+    const id = await props.chooseLabel(name)
+    return id === null ? labelIds : [...labelIds, id]
+  })
+}
+function dropLabel(programId: string, id: string): void {
+  changeLabels(programId, async (labelIds) => labelIds.filter((chosen) => chosen !== id))
 }
 
 /** The programs whose comments are open. */
@@ -196,8 +256,22 @@ const FIELDS = [
       </form>
     </div>
 
+    <div v-if="filterOptions.length > 0" class="flex flex-wrap items-center gap-2 text-xs">
+      <LabelFilter :labels="filterOptions" :label-ids="filterOn" @toggle="toggleFilter" />
+      <button
+        v-if="filterOn.length > 0"
+        type="button"
+        class="text-[#747e8f] underline hover:text-gray-200"
+        @click="filterLabels = []"
+      >
+        Limpar filtro
+      </button>
+    </div>
+
     <p v-if="!loading && list.length === 0 && !failed" class="text-sm text-[#747e8f]">Nenhum programa ainda</p>
-    <p v-else-if="list.length > 0 && active.length === 0" class="text-sm text-[#747e8f]">Nenhum programa ativo</p>
+    <p v-else-if="list.length > 0 && active.length === 0" class="text-sm text-[#747e8f]">
+      {{ filterOn.length > 0 ? 'nenhum programa ativo com esse filtro' : 'Nenhum programa ativo' }}
+    </p>
 
     <template v-for="group in groups" :key="group.id">
       <button
@@ -248,6 +322,13 @@ const FIELDS = [
               <option v-for="level in FOCUS_LEVELS" :key="level" :value="level" class="bg-[#0b101b]">{{ level }}</option>
             </select>
           </header>
+          <LabelPicker
+            :labels="labels"
+            :chosen="program.labelIds"
+            :list-id="`program-labels-${program.id}`"
+            @add="addLabel(program.id, $event)"
+            @remove="dropLabel(program.id, $event)"
+          />
           <p v-if="program.objective" class="text-xs text-gray-300">{{ program.objective }}</p>
           <p v-if="program.windowStart || program.windowEnd" class="text-xs text-[#747e8f]">
             {{ shownWindow(program.windowStart, program.windowEnd) }}

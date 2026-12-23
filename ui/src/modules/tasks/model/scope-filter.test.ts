@@ -28,6 +28,7 @@ const program = (id: string, keys: string[], focus: ProgramWithTasks['focus'] = 
   exitWhen: '',
   focus,
   status: 'active',
+  labelIds: [],
   tasks: keys.map((key) => ({ key, title: key, status: 'A fazer', boardId: 'tasks' })),
 })
 

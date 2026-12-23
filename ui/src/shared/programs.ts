@@ -28,6 +28,11 @@ export interface ProgramsPort {
   programOf(key: TaskKey): Promise<{ readonly program: Program | null } | null>
   /** Close (done, canceled) or reopen (active) a program; `null` when it is gone (programa-estado). */
   setProgramStatus(programId: string, status: ProgramStatus): Promise<Program | null>
+  /**
+   * Replace the labels on a program (programa-labels); `null` when it is gone,
+   * throws on a label that does not exist.
+   */
+  setProgramLabels(programId: string, labelIds: readonly string[]): Promise<Program | null>
   focus(): Promise<FocusBoard>
   /** `false` when the target is gone; throws for a task of a program or a level on a closed program. */
   setFocus(target: FocusTargetRef, level: FocusLevel | null): Promise<boolean>

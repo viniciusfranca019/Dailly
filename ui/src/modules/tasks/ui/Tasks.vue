@@ -81,6 +81,8 @@ function pickView(next: TasksView): void {
     void loadPrograms()
     void loadFocus()
   }
+  // A label made elsewhere (the MCP) is on a program before this screen knows its name.
+  if (next === 'programs') void loadLabels()
   choose(next)
 }
 /**
@@ -343,6 +345,8 @@ function toggleFilterLabel(id: string): void {
 /** The programs and the focus levels toggled on: like the labels, OR inside each, AND between them. */
 const filterPrograms = ref<string[]>([])
 const filterLevels = ref<FocusLevel[]>([])
+/** The label filter of the Programas view (programa-labels): its own, since it cuts programs and not the board. */
+const programLabels = ref<readonly string[]>([])
 const LEVEL_OPTIONS = FOCUS_LEVELS.map((level) => ({ id: level, name: level }))
 
 const toggled = <T,>(list: readonly T[], item: T): T[] =>
@@ -605,7 +609,16 @@ async function drop(statusId: string, beforeKey: number | null): Promise<void> {
     />
 
     <div class="min-h-0 flex-1 overflow-auto px-6 pb-6">
-      <ProgramsView v-if="view === 'programs'" :programs="deps.programs" :zone="deps.zone" :images="deps.images" @open="openFromProgram" />
+      <ProgramsView
+        v-if="view === 'programs'"
+        v-model:filter-labels="programLabels"
+        :programs="deps.programs"
+        :zone="deps.zone"
+        :images="deps.images"
+        :labels="labels"
+        :choose-label="chooseLabel"
+        @open="openFromProgram"
+      />
       <FocusView v-else-if="view === 'focus'" :programs="deps.programs" />
       <p v-else-if="read.state === 'loading'" class="text-sm text-[#747e8f]">Carregando as tarefas…</p>
 
